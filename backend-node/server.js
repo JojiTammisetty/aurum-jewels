@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { dirname } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -21,10 +21,6 @@ const allowedOrigins = [
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-
-// Serve frontend static files in production
-const publicDir = join(__dirname, 'public');
-app.use(express.static(publicDir));
 
 const [
   authRoutes,
@@ -60,11 +56,6 @@ app.use('/api/appointment', appointmentRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Aurum Jewels API running' });
-});
-
-// SPA fallback — serve index.html for all non-API routes
-app.get('*', (req, res) => {
-  res.sendFile(join(publicDir, 'index.html'));
 });
 
 app.listen(PORT, '0.0.0.0', () => {
