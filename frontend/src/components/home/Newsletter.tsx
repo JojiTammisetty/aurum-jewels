@@ -11,7 +11,7 @@ export const Newsletter = () => {
     if (!email) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/newsletter.php', {
+      const res = await fetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),

@@ -32,6 +32,7 @@ const [
   adminRoutes,
   contactRoutes,
   appointmentRoutes,
+  newsletterRoutes,
 ] = await Promise.all([
   import('./routes/auth.js'),
   import('./routes/products.js'),
@@ -42,6 +43,7 @@ const [
   import('./routes/admin.js'),
   import('./routes/contact.js'),
   import('./routes/appointment.js'),
+  import('./routes/newsletter.js'),
 ]).then(mods => mods.map(m => m.default));
 
 app.use('/api/auth', authRoutes);
@@ -53,6 +55,7 @@ app.use('/api/gold-rates', goldRateRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/appointment', appointmentRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Aurum Jewels API running' });

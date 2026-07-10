@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, Clock, Video, Store, User, Phone, Mail, CheckCircle } from 'lucide-react';
 import { GoldButton } from '../components/ui/GoldButton';
+import { authFetch } from '../context/AuthContext';
 
 export const Appointment = () => {
   const [formData, setFormData] = useState({
@@ -19,7 +20,7 @@ export const Appointment = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch('/api/appointment.php', {
+      const res = await authFetch('/api/appointment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
