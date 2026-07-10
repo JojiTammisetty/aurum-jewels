@@ -37,7 +37,7 @@ export const HeroSection = () => {
         playsInline
         className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-luminosity filter grayscale contrast-125 brightness-50"
       >
-        <source src="/Woman_wearing_diamond_rings_202607091113.mp4" type="video/mp4" />
+        <source src="/Woman_wearing_diamond_rings_202607091113_202607091304 (online-video-cutter.com).mp4" type="video/mp4" />
       </video>
       
       {/* Gradient Overlay to tint and blend with the slate-grey color palette */}

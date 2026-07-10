@@ -1,33 +1,47 @@
 import { Router } from 'express';
-import pool from '../config/database.js';
+import db from '../config/database.js';
 import { jsonResponse } from '../utils/helpers.js';
 
 const router = Router();
 
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM collections WHERE is_active = 1 OR is_active IS NULL ORDER BY display_order ASC, id ASC');
+    const { data: rows, error } = await db
+      .from('collections')
+      .select('*')
+      .or('is_active.eq.1,is_active.is.null')
+      .order('display_order', { ascending: true });
+    if (error) throw error;
     return jsonResponse(res, { success: true, collections: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load collections.' }, 500);
   }
 });
 
 router.get('/signature', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM signature_collections ORDER BY id ASC');
+    const { data: rows, error } = await db
+      .from('signature_collections')
+      .select('*')
+      .order('id', { ascending: true });
+    if (error) throw error;
     return jsonResponse(res, { success: true, collections: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load signature collections.' }, 500);
   }
 });
 
 router.get('/explore', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM explore_cards WHERE is_active = 1 ORDER BY display_order ASC');
+    const { data: rows, error } = await db
+      .from('explore_cards')
+      .select('*')
+      .eq('is_active', 1)
+      .order('display_order', { ascending: true });
+    if (error) throw error;
     return jsonResponse(res, { success: true, cards: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load explore cards.' }, 500);
   }
 });
 

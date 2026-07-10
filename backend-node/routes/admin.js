@@ -1,43 +1,83 @@
 import { Router } from 'express';
-import pool from '../config/database.js';
+import db from '../config/database.js';
+import { supabaseAdmin } from '../config/supabase.js';
 import { jsonResponse, validateRequired } from '../utils/helpers.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 
 const router = Router();
 router.use(authenticate, requireAdmin);
 
+// Setup Supabase storage
+router.post('/setup-storage', async (req, res) => {
+  try {
+    const { data: buckets } = await supabaseAdmin.storage.listBuckets();
+    const imagesBucket = buckets?.find(b => b.name === 'images');
+
+    if (!imagesBucket) {
+      const { error } = await supabaseAdmin.storage.createBucket('images', {
+        public: true,
+        fileSizeLimit: 5 * 1024 * 1024,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+      });
+      if (error) return jsonResponse(res, { success: false, message: error.message }, 500);
+    }
+
+    return jsonResponse(res, { success: true, message: 'Storage setup complete' });
+  } catch (err) {
+    return jsonResponse(res, { success: false, message: 'Storage setup failed. Please try again.' }, 500);
+  }
+});
+
 // Dashboard
 router.get('/dashboard', async (req, res) => {
   try {
-    const [[{ totalUsers }]] = await pool.query('SELECT COUNT(*) as totalUsers FROM users');
-    const [[{ totalProducts }]] = await pool.query('SELECT COUNT(*) as totalProducts FROM products');
-    const [[{ totalOrders }]] = await pool.query('SELECT COUNT(*) as totalOrders FROM orders');
-    const [[{ totalAppointments }]] = await pool.query('SELECT COUNT(*) as totalAppointments FROM appointments');
-    const [[{ totalMessages }]] = await pool.query('SELECT COUNT(*) as totalMessages FROM contact_messages');
-    const [[{ totalSubscribers }]] = await pool.query('SELECT COUNT(*) as totalSubscribers FROM newsletter_subscribers');
-    return jsonResponse(res, { success: true, stats: { totalUsers, totalProducts, totalOrders, totalAppointments, totalMessages, totalSubscribers } });
+    const [users, products, orders, appointments, messages, subscribers] = await Promise.all([
+      db.from('users').select('id', { count: 'exact', head: true }),
+      db.from('products').select('id', { count: 'exact', head: true }),
+      db.from('orders').select('id', { count: 'exact', head: true }),
+      db.from('appointments').select('id', { count: 'exact', head: true }),
+      db.from('contact_messages').select('id', { count: 'exact', head: true }),
+      db.from('newsletter_subscribers').select('id', { count: 'exact', head: true }),
+    ]);
+
+    return jsonResponse(res, {
+      success: true,
+      stats: {
+        totalUsers: users.count || 0,
+        totalProducts: products.count || 0,
+        totalOrders: orders.count || 0,
+        totalAppointments: appointments.count || 0,
+        totalMessages: messages.count || 0,
+        totalSubscribers: subscribers.count || 0,
+      },
+    });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load dashboard stats.' }, 500);
   }
 });
 
 // Users
 router.get('/users', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT id, name, email, mobile, role, is_verified, created_at FROM users ORDER BY created_at DESC');
+    const { data: rows, error } = await db
+      .from('users')
+      .select('id, name, email, mobile, role, is_verified, created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
     return jsonResponse(res, { success: true, users: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load users.' }, 500);
   }
 });
 
 // Products CRUD
 router.get('/products', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM products ORDER BY created_at DESC');
+    const { data: rows, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
     return jsonResponse(res, { success: true, products: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load products.' }, 500);
   }
 });
 
@@ -48,32 +88,46 @@ router.post('/products', async (req, res) => {
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
     const id = d.id || `p${Date.now()}`;
-    await pool.query(
-      'INSERT INTO products (id, name, price, category, purity, image, gallery, description, is_new) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name=VALUES(name), price=VALUES(price), category=VALUES(category), purity=VALUES(purity), image=VALUES(image), gallery=VALUES(gallery), description=VALUES(description), is_new=VALUES(is_new)',
-      [id, d.name, d.price, d.category, d.purity, d.image, JSON.stringify(d.gallery || []), d.description, d.isNew ? 1 : 0]
-    );
+    const { error: upsertErr } = await db.from('products').upsert({
+      id,
+      name: d.name,
+      price: d.price,
+      category: d.category,
+      purity: d.purity,
+      image: d.image,
+      gallery: d.gallery || [],
+      description: d.description,
+      is_new: d.isNew ? 1 : 0,
+    });
+    if (upsertErr) throw upsertErr;
+
     return jsonResponse(res, { success: true, message: 'Product saved', id });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to save product.' }, 500);
   }
 });
 
 router.delete('/products/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM products WHERE id = ?', [req.params.id]);
+    const { error } = await db.from('products').delete().eq('id', req.params.id);
+    if (error) throw error;
     return jsonResponse(res, { success: true, message: 'Product deleted' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to delete product.' }, 500);
   }
 });
 
 // Collections CRUD
 router.get('/collections', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM collections ORDER BY display_order ASC, id ASC');
+    const { data: rows, error } = await db
+      .from('collections')
+      .select('*')
+      .order('display_order', { ascending: true });
+    if (error) throw error;
     return jsonResponse(res, { success: true, collections: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load collections.' }, 500);
   }
 });
 
@@ -84,32 +138,43 @@ router.post('/collections', async (req, res) => {
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
     const id = d.id || `col_${Date.now()}`;
-    await pool.query(
-      'INSERT INTO collections (id, title, description, image, display_order, is_active) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title=VALUES(title), description=VALUES(description), image=VALUES(image), display_order=VALUES(display_order), is_active=VALUES(is_active)',
-      [id, d.title, d.description, d.image, d.display_order || 0, d.is_active !== undefined ? (d.is_active ? 1 : 0) : 1]
-    );
+    const { error: upsertErr } = await db.from('collections').upsert({
+      id,
+      title: d.title,
+      description: d.description,
+      image: d.image,
+      display_order: d.display_order || 0,
+      is_active: d.is_active !== undefined ? (d.is_active ? 1 : 0) : 1,
+    });
+    if (upsertErr) throw upsertErr;
+
     return jsonResponse(res, { success: true, message: 'Collection saved', id });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to save collection.' }, 500);
   }
 });
 
 router.delete('/collections/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM collections WHERE id = ?', [req.params.id]);
+    const { error } = await db.from('collections').delete().eq('id', req.params.id);
+    if (error) throw error;
     return jsonResponse(res, { success: true, message: 'Collection deleted' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to delete collection.' }, 500);
   }
 });
 
 // Explore Cards CRUD
 router.get('/explore', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM explore_cards ORDER BY display_order ASC');
+    const { data: rows, error } = await db
+      .from('explore_cards')
+      .select('*')
+      .order('display_order', { ascending: true });
+    if (error) throw error;
     return jsonResponse(res, { success: true, cards: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load explore cards.' }, 500);
   }
 });
 
@@ -120,34 +185,47 @@ router.post('/explore', async (req, res) => {
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
     const id = d.id || `exp_${Date.now()}`;
-    await pool.query(
-      'INSERT INTO explore_cards (id, title, description, image, button_text, button_link, display_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title=VALUES(title), description=VALUES(description), image=VALUES(image), button_text=VALUES(button_text), button_link=VALUES(button_link), display_order=VALUES(display_order), is_active=VALUES(is_active)',
-      [id, d.title, d.description, d.image, d.button_text || 'Explore', d.button_link || '/collections', d.display_order || 0, d.is_active !== undefined ? (d.is_active ? 1 : 0) : 1]
-    );
+    const { error: upsertErr } = await db.from('explore_cards').upsert({
+      id,
+      title: d.title,
+      description: d.description,
+      image: d.image,
+      button_text: d.button_text || 'Explore',
+      button_link: d.button_link || '/collections',
+      display_order: d.display_order || 0,
+      is_active: d.is_active !== undefined ? (d.is_active ? 1 : 0) : 1,
+    });
+    if (upsertErr) throw upsertErr;
+
     return jsonResponse(res, { success: true, message: 'Explore card saved', id });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to save explore card.' }, 500);
   }
 });
 
 router.delete('/explore/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM explore_cards WHERE id = ?', [req.params.id]);
+    const { error } = await db.from('explore_cards').delete().eq('id', req.params.id);
+    if (error) throw error;
     return jsonResponse(res, { success: true, message: 'Explore card deleted' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to delete explore card.' }, 500);
   }
 });
 
 // Featured Products
 router.get('/featured', async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      'SELECT p.*, fp.display_order FROM products p JOIN featured_products fp ON p.id = fp.product_id ORDER BY fp.display_order ASC'
-    );
-    return jsonResponse(res, { success: true, products: rows });
+    const { data: rows, error } = await db
+      .from('featured_products')
+      .select('display_order, products(*)')
+      .order('display_order', { ascending: true });
+    if (error) throw error;
+
+    const mapped = (rows || []).map(r => ({ ...r.products, display_order: r.display_order }));
+    return jsonResponse(res, { success: true, products: mapped });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load featured products.' }, 500);
   }
 });
 
@@ -156,32 +234,36 @@ router.post('/featured', async (req, res) => {
     const { product_id, display_order } = req.body;
     if (!product_id) return jsonResponse(res, { success: false, message: 'product_id required' }, 400);
 
-    await pool.query(
-      'INSERT INTO featured_products (product_id, display_order) VALUES (?, ?) ON DUPLICATE KEY UPDATE display_order = VALUES(display_order)',
-      [product_id, display_order || 0]
-    );
+    const { error } = await db.from('featured_products').upsert({
+      product_id,
+      display_order: display_order || 0,
+    });
+    if (error) throw error;
+
     return jsonResponse(res, { success: true, message: 'Product featured' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to feature product.' }, 500);
   }
 });
 
 router.delete('/featured/:productId', async (req, res) => {
   try {
-    await pool.query('DELETE FROM featured_products WHERE product_id = ?', [req.params.productId]);
+    const { error } = await db.from('featured_products').delete().eq('product_id', req.params.productId);
+    if (error) throw error;
     return jsonResponse(res, { success: true, message: 'Featured status removed' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to remove featured status.' }, 500);
   }
 });
 
 // Gold Rates
 router.get('/gold-rates', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM gold_rates');
+    const { data: rows, error } = await db.from('gold_rates').select('*');
+    if (error) throw error;
     return jsonResponse(res, { success: true, rates: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load gold rates.' }, 500);
   }
 });
 
@@ -192,52 +274,56 @@ router.post('/gold-rates', async (req, res) => {
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
     if (d.id) {
-      await pool.query('UPDATE gold_rates SET metal=?, purity=?, price=?, unit=? WHERE id=?', [d.metal, d.purity, d.price, d.unit || 'per gram', d.id]);
+      await db.from('gold_rates').update({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' }).eq('id', d.id);
     } else {
-      await pool.query('INSERT INTO gold_rates (metal, purity, price, unit) VALUES (?, ?, ?, ?)', [d.metal, d.purity, d.price, d.unit || 'per gram']);
+      await db.from('gold_rates').insert({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' });
     }
     return jsonResponse(res, { success: true, message: 'Rate saved' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to save rate.' }, 500);
   }
 });
 
 router.delete('/gold-rates/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM gold_rates WHERE id = ?', [req.params.id]);
+    const { error } = await db.from('gold_rates').delete().eq('id', req.params.id);
+    if (error) throw error;
     return jsonResponse(res, { success: true, message: 'Rate deleted' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to delete rate.' }, 500);
   }
 });
 
 // Appointments
 router.get('/appointments', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM appointments ORDER BY created_at DESC');
+    const { data: rows, error } = await db.from('appointments').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
     return jsonResponse(res, { success: true, appointments: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load appointments.' }, 500);
   }
 });
 
 // Contact Messages
 router.get('/messages', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM contact_messages ORDER BY created_at DESC');
+    const { data: rows, error } = await db.from('contact_messages').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
     return jsonResponse(res, { success: true, messages: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load messages.' }, 500);
   }
 });
 
 // Newsletter Subscribers
 router.get('/newsletter', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM newsletter_subscribers ORDER BY subscribed_at DESC');
+    const { data: rows, error } = await db.from('newsletter_subscribers').select('*').order('subscribed_at', { ascending: false });
+    if (error) throw error;
     return jsonResponse(res, { success: true, subscribers: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load subscribers.' }, 500);
   }
 });
 

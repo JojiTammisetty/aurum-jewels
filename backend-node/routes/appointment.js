@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import pool from '../config/database.js';
+import db from '../config/database.js';
 import { jsonResponse, validateRequired } from '../utils/helpers.js';
 import { authenticate } from '../middleware/auth.js';
 import { sendEmail } from '../services/emailService.js';
@@ -11,10 +11,17 @@ router.post('/', authenticate, async (req, res) => {
     const error = validateRequired(req.body, ['name', 'email', 'phone', 'type', 'date', 'time']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const [result] = await pool.query(
-      'INSERT INTO appointments (name, email, phone, type, date, time, notes, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [req.body.name, req.body.email, req.body.phone, req.body.type, req.body.date, req.body.time, req.body.notes || null, req.user.id]
-    );
+    const { error: insertErr } = await db.from('appointments').insert({
+      name: req.body.name,
+      email: req.body.email,
+      phone: req.body.phone,
+      type: req.body.type,
+      date: req.body.date,
+      time: req.body.time,
+      notes: req.body.notes || null,
+      user_id: req.user.id,
+    });
+    if (insertErr) throw insertErr;
 
     try {
       await sendEmail({
@@ -29,7 +36,7 @@ router.post('/', authenticate, async (req, res) => {
 
     return jsonResponse(res, { success: true, message: 'Consultation booked successfully. We will contact you shortly.' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to book consultation. Please try again.' }, 500);
   }
 });
 

@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
+import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
 export const EntryGate: React.FC = () => {
-  const { login, register, enterAsGuest } = useAuth();
+  const { login, register, verifyOtp, resendOtp, enterAsGuest } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,6 +17,7 @@ export const EntryGate: React.FC = () => {
   // OTP verification state
   const [showOtp, setShowOtp] = useState(false);
   const [otpEmail, setOtpEmail] = useState('');
+  const [otpPassword, setOtpPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpMessage, setOtpMessage] = useState('');
   const [otpError, setOtpError] = useState('');
@@ -39,9 +41,15 @@ export const EntryGate: React.FC = () => {
         setLoading(false);
         return;
       }
-      const res = await register(name, email, mobile, password, confirmPassword);
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters');
+        setLoading(false);
+        return;
+      }
+      const res = await register(name, email, mobile, password);
       if (res.success) {
         setOtpEmail(email);
+        setOtpPassword(password);
         setShowOtp(true);
         setMessage(res.message);
         setName('');
@@ -60,43 +68,34 @@ export const EntryGate: React.FC = () => {
     setOtpError('');
     setLoading(true);
 
-    try {
-      const res = await fetch('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail, otp }),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        localStorage.setItem('aurum_token', data.token);
-        localStorage.setItem('aurum_user', JSON.stringify(data.user));
-        window.location.reload();
-      } else {
-        setOtpError(data.message || 'Invalid code');
+    const res = await verifyOtp(otpEmail, otp);
+    if (res.success) {
+      // Auto-login via Supabase after OTP verification
+      if (otpPassword) {
+        const { error: loginError } = await supabase.auth.signInWithPassword({
+          email: otpEmail,
+          password: otpPassword,
+        });
+        if (loginError) {
+          setOtpError('Email verified. Please sign in manually.');
+          setLoading(false);
+          return;
+        }
       }
-    } catch {
-      setOtpError('Connection error');
+      window.location.reload();
+    } else {
+      setOtpError(res.message || 'Invalid code');
     }
     setLoading(false);
   };
 
   const handleResendOtp = async () => {
     setLoading(true);
-    try {
-      const res = await fetch('/api/auth/resend-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setOtpMessage('New code sent!');
-      } else {
-        setOtpError(data.message);
-      }
-    } catch {
-      setOtpError('Connection error');
+    const res = await resendOtp(otpEmail);
+    if (res.success) {
+      setOtpMessage('New code sent!');
+    } else {
+      setOtpError(res.message);
     }
     setLoading(false);
   };

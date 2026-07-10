@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import pool from '../config/database.js';
+import db from '../config/database.js';
 import { jsonResponse, validateRequired } from '../utils/helpers.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -9,13 +9,14 @@ router.use(authenticate);
 
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      'SELECT c.*, p.name, p.price, p.image, p.purity FROM cart_items c JOIN products p ON c.product_id = p.id WHERE c.user_id = ?',
-      [req.user.id]
-    );
+    const { data: rows, error } = await db
+      .from('cart_items')
+      .select('*, products(name, price, image, purity)')
+      .eq('user_id', req.user.id);
+    if (error) throw error;
     return jsonResponse(res, { success: true, items: rows });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to load cart.' }, 500);
   }
 });
 
@@ -24,15 +25,21 @@ router.post('/', async (req, res) => {
     const error = validateRequired(req.body, ['product_id']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const [existing] = await pool.query('SELECT * FROM cart_items WHERE user_id = ? AND product_id = ?', [req.user.id, req.body.product_id]);
-    if (existing.length > 0) {
-      await pool.query('UPDATE cart_items SET quantity = quantity + ? WHERE id = ?', [req.body.quantity || 1, existing[0].id]);
+    const { data: existing } = await db
+      .from('cart_items')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .eq('product_id', req.body.product_id)
+      .maybeSingle();
+
+    if (existing) {
+      await db.from('cart_items').update({ quantity: existing.quantity + (req.body.quantity || 1) }).eq('id', existing.id);
     } else {
-      await pool.query('INSERT INTO cart_items (user_id, product_id, quantity) VALUES (?, ?, ?)', [req.user.id, req.body.product_id, req.body.quantity || 1]);
+      await db.from('cart_items').insert({ user_id: req.user.id, product_id: req.body.product_id, quantity: req.body.quantity || 1 });
     }
     return jsonResponse(res, { success: true, message: 'Added to cart' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to add to cart.' }, 500);
   }
 });
 
@@ -40,28 +47,28 @@ router.put('/:id', async (req, res) => {
   try {
     const { quantity } = req.body;
     if (quantity < 1) return jsonResponse(res, { success: false, message: 'Invalid quantity' }, 400);
-    await pool.query('UPDATE cart_items SET quantity = ? WHERE id = ? AND user_id = ?', [quantity, req.params.id, req.user.id]);
+    await db.from('cart_items').update({ quantity }).eq('id', req.params.id).eq('user_id', req.user.id);
     return jsonResponse(res, { success: true, message: 'Cart updated' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to update cart.' }, 500);
   }
 });
 
 router.delete('/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM cart_items WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    await db.from('cart_items').delete().eq('id', req.params.id).eq('user_id', req.user.id);
     return jsonResponse(res, { success: true, message: 'Removed from cart' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to remove from cart.' }, 500);
   }
 });
 
 router.delete('/', async (req, res) => {
   try {
-    await pool.query('DELETE FROM cart_items WHERE user_id = ?', [req.user.id]);
+    await db.from('cart_items').delete().eq('user_id', req.user.id);
     return jsonResponse(res, { success: true, message: 'Cart cleared' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Server error' }, 500);
+    return jsonResponse(res, { success: false, message: 'Failed to clear cart.' }, 500);
   }
 });
 

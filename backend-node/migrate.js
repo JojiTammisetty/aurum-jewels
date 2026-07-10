@@ -12,7 +12,7 @@ async function migrate() {
   console.log('Connected. Running migration...');
 
   // Users table - add missing columns
-  const userCols = ['mobile', 'role', 'is_verified', 'verify_token', 'reset_token', 'reset_expires'];
+  const userCols = ['mobile', 'role', 'is_verified', 'verify_token', 'reset_token', 'reset_expires', 'supabase_uid'];
   for (const col of userCols) {
     try {
       if (col === 'mobile') await db.execute('ALTER TABLE users ADD COLUMN mobile VARCHAR(20) DEFAULT NULL AFTER email');
@@ -21,6 +21,7 @@ async function migrate() {
       else if (col === 'verify_token') await db.execute('ALTER TABLE users ADD COLUMN verify_token VARCHAR(255) DEFAULT NULL AFTER is_verified');
       else if (col === 'reset_token') await db.execute('ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) DEFAULT NULL AFTER verify_token');
       else if (col === 'reset_expires') await db.execute('ALTER TABLE users ADD COLUMN reset_expires DATETIME DEFAULT NULL AFTER reset_token');
+      else if (col === 'supabase_uid') await db.execute('ALTER TABLE users ADD COLUMN supabase_uid VARCHAR(255) DEFAULT NULL AFTER reset_expires');
       console.log(`  Added column: ${col}`);
     } catch (e) {
       if (!e.message.includes('Duplicate column')) console.log(`  Skipped ${col}: ${e.message}`);
