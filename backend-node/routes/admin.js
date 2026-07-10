@@ -87,7 +87,7 @@ router.post('/products', async (req, res) => {
     const error = validateRequired(d, ['name', 'price', 'category', 'purity', 'image', 'description']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const id = d.id || `p${Date.now()}`;
+    const id = d.id || `p${Date.now().toString(36).slice(-7)}`;
     const { error: upsertErr } = await db.from('products').upsert({
       id,
       name: d.name,
@@ -137,7 +137,7 @@ router.post('/collections', async (req, res) => {
     const error = validateRequired(d, ['title', 'description', 'image']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const id = d.id || `col_${Date.now()}`;
+    const id = d.id || `col${Date.now().toString(36).slice(-6)}`;
     const { error: upsertErr } = await db.from('collections').upsert({
       id,
       title: d.title,
@@ -184,7 +184,7 @@ router.post('/explore', async (req, res) => {
     const error = validateRequired(d, ['title', 'description', 'image']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const id = d.id || `exp_${Date.now()}`;
+    const id = d.id || `exp${Date.now().toString(36).slice(-6)}`;
     const { error: upsertErr } = await db.from('explore_cards').upsert({
       id,
       title: d.title,

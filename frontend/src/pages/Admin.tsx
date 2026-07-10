@@ -18,6 +18,10 @@ export const Admin = () => {
   const [collections, setCollections] = useState<any[]>([]);
   const [rates, setRates] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [exploreCards, setExploreCards] = useState<any[]>([]);
+  const [featured, setFeatured] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showProductModal, setShowProductModal] = useState(false);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
@@ -47,6 +51,10 @@ export const Admin = () => {
         if (t === 'collections') setCollections(data.collections || []);
         if (t === 'gold-rates') setRates(data.rates || []);
         if (t === 'users') setUsers(data.users || []);
+        if (t === 'appointments') setAppointments(data.appointments || []);
+        if (t === 'messages') setMessages(data.messages || []);
+        if (t === 'explore') setExploreCards(data.cards || []);
+        if (t === 'featured') setFeatured(data.products || []);
       }
     } catch {}
     setLoading(false);
@@ -307,6 +315,80 @@ export const Admin = () => {
                         <td className="py-3">{u.is_verified ? <span className="text-green-400">Yes</span> : <span className="text-red-400">No</span>}</td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : tab === 'appointments' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-gold-dim/30 text-left text-mid-grey text-xs uppercase tracking-widest">
+                    <th className="pb-3 pr-4">Name</th><th className="pb-3 pr-4">Email</th><th className="pb-3 pr-4">Type</th><th className="pb-3 pr-4">Date</th><th className="pb-3">Time</th>
+                  </tr></thead>
+                  <tbody>
+                    {appointments.map(a => (
+                      <tr key={a.id} className="border-b border-gold-dim/10">
+                        <td className="py-3 pr-4 text-pure-white">{a.name}</td>
+                        <td className="py-3 pr-4 text-mid-grey">{a.email}</td>
+                        <td className="py-3 pr-4 text-champagne">{a.type}</td>
+                        <td className="py-3 pr-4 text-mid-grey">{a.date}</td>
+                        <td className="py-3 text-mid-grey">{a.time}</td>
+                      </tr>
+                    ))}
+                    {appointments.length === 0 && <tr><td colSpan={5} className="py-3 text-mid-grey text-center">No appointments</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            ) : tab === 'messages' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-gold-dim/30 text-left text-mid-grey text-xs uppercase tracking-widest">
+                    <th className="pb-3 pr-4">Name</th><th className="pb-3 pr-4">Email</th><th className="pb-3">Message</th>
+                  </tr></thead>
+                  <tbody>
+                    {messages.map(m => (
+                      <tr key={m.id} className="border-b border-gold-dim/10">
+                        <td className="py-3 pr-4 text-pure-white">{m.name}</td>
+                        <td className="py-3 pr-4 text-mid-grey">{m.email}</td>
+                        <td className="py-3 text-mid-grey">{m.message}</td>
+                      </tr>
+                    ))}
+                    {messages.length === 0 && <tr><td colSpan={3} className="py-3 text-mid-grey text-center">No messages</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            ) : tab === 'explore' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-gold-dim/30 text-left text-mid-grey text-xs uppercase tracking-widest">
+                    <th className="pb-3 pr-4">Title</th><th className="pb-3 pr-4">Description</th><th className="pb-3">Active</th>
+                  </tr></thead>
+                  <tbody>
+                    {exploreCards.map(c => (
+                      <tr key={c.id} className="border-b border-gold-dim/10">
+                        <td className="py-3 pr-4 text-pure-white">{c.title}</td>
+                        <td className="py-3 pr-4 text-mid-grey">{c.description?.substring(0, 50)}</td>
+                        <td className="py-3">{c.is_active ? <span className="text-green-400">Active</span> : <span className="text-red-400">Inactive</span>}</td>
+                      </tr>
+                    ))}
+                    {exploreCards.length === 0 && <tr><td colSpan={3} className="py-3 text-mid-grey text-center">No explore cards</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            ) : tab === 'featured' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b border-gold-dim/30 text-left text-mid-grey text-xs uppercase tracking-widest">
+                    <th className="pb-3 pr-4">Name</th><th className="pb-3 pr-4">Category</th><th className="pb-3">Order</th>
+                  </tr></thead>
+                  <tbody>
+                    {featured.map(p => (
+                      <tr key={p.id} className="border-b border-gold-dim/10">
+                        <td className="py-3 pr-4 text-pure-white">{p.name}</td>
+                        <td className="py-3 pr-4 text-mid-grey">{p.category}</td>
+                        <td className="py-3 text-champagne">{p.display_order}</td>
+                      </tr>
+                    ))}
+                    {featured.length === 0 && <tr><td colSpan={3} className="py-3 text-mid-grey text-center">No featured products</td></tr>}
                   </tbody>
                 </table>
               </div>
