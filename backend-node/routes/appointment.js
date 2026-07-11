@@ -23,12 +23,12 @@ router.post('/', optionalAuth, async (req, res) => {
     if (insertErr) throw insertErr;
 
     try {
-      await sendEmail({
+      sendEmail({
         to: req.body.email,
         subject: 'Consultation Booking Confirmed – Aurum Jewels',
         template: 'consultation-confirmation',
         data: { name: req.body.name, date: req.body.date, time: req.body.time, type: req.body.type },
-      });
+      }).catch(emailErr => console.error('Email send failed:', emailErr.message));
     } catch (emailErr) {
       console.error('Email send failed:', emailErr.message);
     }

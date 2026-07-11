@@ -73,12 +73,12 @@ router.post('/register', async (req, res) => {
     }
 
     try {
-      await sendEmail({
+      sendEmail({
         to: data.email,
         subject: 'Your Aurum Jewels Verification Code',
         template: 'verification-otp',
         data: { name: data.name, otp },
-      });
+      }).catch(e => console.error('Email send failed:', e.message));
     } catch (emailErr) {
       console.error('Email send failed:', emailErr.message);
     }
@@ -147,12 +147,12 @@ router.post('/register-supabase', async (req, res) => {
     if (dbErr) console.warn('User table insert failed, Supabase auth user created:', dbErr.message);
 
     try {
-      await sendEmail({
+      sendEmail({
         to: data.email,
         subject: 'Your Aurum Jewels Verification Code',
         template: 'verification-otp',
         data: { name: data.name, otp },
-      });
+      }).catch(e => console.error('Email send failed:', e.message));
     } catch (emailErr) {
       console.error('Email send failed:', emailErr.message);
     }
@@ -190,12 +190,12 @@ router.post('/send-otp', async (req, res) => {
       if (insertErr) throw insertErr;
 
       try {
-        await sendEmail({
+        sendEmail({
           to: email,
           subject: 'Your Aurum Jewels Verification Code',
           template: 'verification-otp',
           data: { name: name || email.split('@')[0], otp },
-        });
+        }).catch(e => console.error('Email send failed:', e.message));
       } catch (emailErr) {
         console.error('Email send failed:', emailErr.message);
       }
@@ -212,12 +212,12 @@ router.post('/send-otp', async (req, res) => {
       if (updateErr) throw updateErr;
 
       try {
-        await sendEmail({
+        sendEmail({
           to: email,
           subject: 'Your Aurum Jewels Verification Code',
           template: 'verification-otp',
           data: { name: name || users[0].name || email.split('@')[0], otp },
-        });
+        }).catch(e => console.error('Email send failed:', e.message));
       } catch (emailErr) {
         console.error('Email send failed:', emailErr.message);
       }
@@ -313,12 +313,12 @@ router.post('/resend-otp', async (req, res) => {
     await db.from('users').update({ verify_token: otp }).eq('id', users[0].id);
 
     try {
-      await sendEmail({
+      sendEmail({
         to: email,
         subject: 'Your Aurum Jewels Verification Code',
         template: 'verification-otp',
         data: { name: users[0].name, otp },
-      });
+      }).catch(e => console.error('Email send failed:', e.message));
     } catch (emailErr) {
       console.error('Email send failed:', emailErr.message);
     }
@@ -390,12 +390,12 @@ router.post('/forgot-password', async (req, res) => {
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth?reset=${resetToken}`;
 
     try {
-      await sendEmail({
+      sendEmail({
         to: email,
         subject: 'Reset Your Aurum Jewels Password',
         template: 'password-reset',
         data: { name: users[0].name, resetUrl },
-      });
+      }).catch(e => console.error('Email send failed:', e.message));
     } catch (emailErr) {
       console.error('Email send failed:', emailErr.message);
     }
