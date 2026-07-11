@@ -46,7 +46,13 @@ export const Auth = () => {
     setLoading(true);
     const res = await resendOtp(otpEmail);
     if (res.success) {
-      setOtpMessage('New code sent!');
+      // If backend returned an OTP (email delivery failed), pre-fill it
+      if ((res as any).otp) {
+        setOtp((res as any).otp);
+        setOtpMessage('Email delivery failed — code shown above. Enter it to verify.');
+      } else {
+        setOtpMessage('New code sent!');
+      }
     } else {
       setOtpError(res.message);
     }
@@ -87,6 +93,10 @@ export const Auth = () => {
     if (result.success) {
       setOtpEmail(registerData.email);
       setOtpPassword(registerData.password);
+      // If backend returned an OTP (email delivery failed), pre-fill it
+      if ((result as any).otp) {
+        setOtp((result as any).otp);
+      }
       setShowOtp(true);
       setRegisterData({ name: '', email: '', password: '', confirmPassword: '' });
       setMobile('');

@@ -1,18 +1,19 @@
 import nodemailer from 'nodemailer';
 
-const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+const smtpUser = process.env.SMTP_USER || 'jojitammisetty7@gmail.com';
+const smtpPass = (process.env.SMTP_PASS || 'caud mwyk mfmz uoqk').replace(/\s+/g, '');
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.SMTP_PORT || '587'),
   secure: false,
   auth: {
-    user: process.env.SMTP_USER,
+    user: smtpUser,
     pass: smtpPass,
   },
-  connectionTimeout: 10000,
-  greetingTimeout: 5000,
-  socketTimeout: 10000,
+  connectionTimeout: 15000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000,
 });
 
 const templates = {
@@ -156,7 +157,7 @@ export const sendEmail = async ({ to, subject, template, data }) => {
     console.log('');
   }
 
-  if (!process.env.SMTP_USER || !smtpPass) {
+  if (!smtpUser || !smtpPass) {
     console.log(`[Email] SMTP not configured. Would send to ${to}: ${emailSubject}`);
     return { success: true, delivered: false };
   }

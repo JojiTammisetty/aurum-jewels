@@ -52,17 +52,23 @@ router.post('/register', async (req, res) => {
     user.set('verify_token', otp);
     await user.save(null, { useMasterKey: true });
 
-    sendEmail({
+    const emailResult = await sendEmail({
       to: data.email,
       subject: 'Your Aurum Jewels Verification Code',
       template: 'verification-otp',
       data: { name: data.name, otp },
-    }).catch(e => console.error('Email send failed:', e.message));
+    }).catch(e => {
+      console.error('Email send failed:', e.message);
+      return { success: false, delivered: false };
+    });
 
     return jsonResponse(res, {
       success: true,
-      message: 'Account created successfully. Please check your email for the verification code.',
+      message: emailResult?.delivered
+        ? 'Account created successfully. Please check your email for the verification code.'
+        : 'Account created. Email delivery failed — use this code to verify.',
       email: data.email,
+      ...(emailResult && !emailResult.delivered ? { otp } : {}),
     });
   } catch (err) {
     console.error('Register error:', err);
@@ -100,14 +106,23 @@ router.post('/send-otp', async (req, res) => {
       await existing.save(null, { useMasterKey: true });
     }
 
-    sendEmail({
+    const emailResult = await sendEmail({
       to: email,
       subject: 'Your Aurum Jewels Verification Code',
       template: 'verification-otp',
       data: { name: name || email.split('@')[0], otp },
-    }).catch(e => console.error('Email send failed:', e.message));
+    }).catch(e => {
+      console.error('Email send failed:', e.message);
+      return { success: false, delivered: false };
+    });
 
-    return jsonResponse(res, { success: true, message: 'Verification code sent to your email.' });
+    return jsonResponse(res, {
+      success: true,
+      message: emailResult?.delivered
+        ? 'Verification code sent to your email.'
+        : 'Email delivery failed — use this code to verify.',
+      ...(emailResult && !emailResult.delivered ? { otp } : {}),
+    });
   } catch (err) {
     console.error('Send OTP error:', err);
     return jsonResponse(res, { success: false, message: 'Failed to send verification code.' }, 500);
@@ -189,14 +204,23 @@ router.post('/resend-otp', async (req, res) => {
     user.set('verify_token', otp);
     await user.save(null, { useMasterKey: true });
 
-    sendEmail({
+    const emailResult = await sendEmail({
       to: email,
       subject: 'Your Aurum Jewels Verification Code',
       template: 'verification-otp',
       data: { name: user.get('name') || email.split('@')[0], otp },
-    }).catch(e => console.error('Email send failed:', e.message));
+    }).catch(e => {
+      console.error('Email send failed:', e.message);
+      return { success: false, delivered: false };
+    });
 
-    return jsonResponse(res, { success: true, message: 'A new verification code has been sent to your email.' });
+    return jsonResponse(res, {
+      success: true,
+      message: emailResult?.delivered
+        ? 'A new verification code has been sent to your email.'
+        : 'Email delivery failed — use this code to verify.',
+      ...(emailResult && !emailResult.delivered ? { otp } : {}),
+    });
   } catch (err) {
     console.error('Resend OTP error:', err);
     return jsonResponse(res, { success: false, message: 'Failed to resend verification code.' }, 500);
