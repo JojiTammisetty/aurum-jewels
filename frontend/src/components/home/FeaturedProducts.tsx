@@ -1,9 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ProductCard } from '../ui/ProductCard';
-import { products } from '../../data/products';
+import type { Product } from '../../data/products';
 
 export const FeaturedProducts = () => {
-  const featuredProducts = products.slice(0, 4);
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        const res = await fetch('/api/products/featured');
+        const data = await res.json();
+        if (data.success && data.products?.length > 0) {
+          setProducts(data.products.map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            price: Number(p.price),
+            category: p.category,
+            productType: p.product_type || p.productType || 'Other',
+            purity: p.purity,
+            image: p.image,
+            gallery: p.gallery || [],
+            description: p.description,
+            isNew: !!p.is_new,
+          })));
+        } else {
+          const fallback = await import('../../data/products');
+          setProducts(fallback.products.slice(0, 4));
+        }
+      } catch {
+        const fallback = await import('../../data/products');
+        setProducts(fallback.products.slice(0, 4));
+      }
+    };
+    fetchFeatured();
+  }, []);
+
+  if (products.length === 0) return null;
 
   return (
     <section className="bg-matte-black section-pad border-t border-gold-dim border-opacity-30">
@@ -18,13 +50,13 @@ export const FeaturedProducts = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 gap-y-12">
-          {featuredProducts.map((product) => (
+          {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
         
         <div className="flex justify-center mt-16 reveal">
-          <a href="/collections" className="btn-gold">
+          <a href="/store" className="btn-gold">
             <span>View All Products</span>
           </a>
         </div>

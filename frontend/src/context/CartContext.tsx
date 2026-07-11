@@ -23,7 +23,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [cart, setCart] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    const token = localStorage.getItem('aurum_token');
+    const token = localStorage.getItem('auth_token');
     if (token) {
       authFetch('/api/cart')
         .then(res => res.json())

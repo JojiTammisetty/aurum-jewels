@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import db from '../config/database.js';
 import { jsonResponse, validateRequired } from '../utils/helpers.js';
-import { authenticate } from '../middleware/auth.js';
+import { optionalAuth } from '../middleware/auth.js';
 import { sendEmail } from '../services/emailService.js';
 
 const router = Router();
 
-router.post('/', authenticate, async (req, res) => {
+router.post('/', optionalAuth, async (req, res) => {
   try {
     const error = validateRequired(req.body, ['name', 'email', 'phone', 'type', 'date', 'time']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
@@ -19,7 +19,6 @@ router.post('/', authenticate, async (req, res) => {
       date: req.body.date,
       time: req.body.time,
       notes: req.body.notes || null,
-      user_id: req.user.id,
     });
     if (insertErr) throw insertErr;
 

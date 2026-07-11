@@ -1,23 +1,28 @@
-import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { products } from '../data/products';
+import React, { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { Heart, ShieldCheck, HelpCircle, ArrowRight, RotateCw, ShoppingBag } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { Heart, ShieldCheck, ArrowRight, RotateCw, ShoppingBag } from 'lucide-react';
 import { ProductCard } from '../components/ui/ProductCard';
+import type { Product } from '../data/products';
+import { products as fallbackProducts } from '../data/products';
 
 export const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const product = products.find(p => p.id === id);
+  const navigate = useNavigate();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [allProducts, setAllProducts] = useState<Product[]>(fallbackProducts);
+  const [loading, setLoading] = useState(true);
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'details' | 'specs' | 'shipping'>('details');
-  const [selectedImage, setSelectedImage] = useState(product?.image || '');
+  const [selectedImage, setSelectedImage] = useState('');
   const [viewer360Active, setViewer360Active] = useState(false);
   const [currentFrame, setCurrentFrame] = useState(0);
 
-  // 360 viewer frames (simulated using standard stock images from diff angles/resolutions or placeholders)
   const totalFrames = 8;
   const frames = [
     'https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=800&auto=format&fit=crop',
@@ -29,6 +34,55 @@ export const ProductDetail = () => {
     'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop',
     'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=800&auto=format&fit=crop',
   ];
+
+  useEffect(() => {
+    fetchProduct();
+  }, [id]);
+
+  const fetchProduct = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/products/${id}`);
+      const data = await res.json();
+      if (data.success && data.product) {
+        const p = data.product;
+        const parsed: Product = {
+          id: p.id, name: p.name, price: Number(p.price), category: p.category,
+          productType: p.product_type || p.productType || 'Other',
+          purity: p.purity, image: p.image,
+          gallery: Array.isArray(p.gallery) ? p.gallery : (typeof p.gallery === 'string' ? JSON.parse(p.gallery || '[]') : []),
+          description: p.description, isNew: !!p.is_new,
+        };
+        setProduct(parsed);
+        setSelectedImage(parsed.image);
+
+        const allRes = await fetch('/api/products');
+        const allData = await allRes.json();
+        if (allData.success && allData.products?.length > 0) {
+          setAllProducts(allData.products.map((r: any) => ({
+            id: r.id, name: r.name, price: Number(r.price), category: r.category,
+            productType: r.product_type || r.productType || 'Other',
+            purity: r.purity, image: r.image,
+            gallery: Array.isArray(r.gallery) ? r.gallery : (typeof r.gallery === 'string' ? JSON.parse(r.gallery || '[]') : []),
+            description: r.description, isNew: !!r.is_new,
+          })));
+        }
+      } else {
+        const fallback = fallbackProducts.find(p => p.id === id) || null;
+        setProduct(fallback);
+        if (fallback) setSelectedImage(fallback.image);
+      }
+    } catch {
+      const fallback = fallbackProducts.find(p => p.id === id) || null;
+      setProduct(fallback);
+      if (fallback) setSelectedImage(fallback.image);
+    }
+    setLoading(false);
+  };
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-matte-black"><p className="font-body text-mid-grey">Loading...</p></div>;
+  }
 
   if (!product) {
     return (
@@ -44,6 +98,10 @@ export const ProductDetail = () => {
   const isWishlisted = isInWishlist(product.id);
 
   const handleWishlistToggle = () => {
+    if (!authLoading && !isAuthenticated) {
+      navigate('/auth');
+      return;
+    }
     if (isWishlisted) {
       removeFromWishlist(product.id);
     } else {
@@ -51,9 +109,8 @@ export const ProductDetail = () => {
     }
   };
 
-  const relatedProducts = products.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const relatedProducts = allProducts.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
 
-  // 360 Viewer drag control
   let startX = 0;
   const handleMouseDown = (e: React.MouseEvent) => {
     startX = e.clientX;
@@ -79,7 +136,6 @@ export const ProductDetail = () => {
     <div className="page-enter pt-32 pb-24 bg-matte-black">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
         
-        {/* Breadcrumb */}
         <div className="flex gap-2 text-xs tracking-widest uppercase text-mid-grey mb-12">
           <Link to="/" className="hover:text-champagne transition-colors">Home</Link>
           <span>/</span>
@@ -88,10 +144,8 @@ export const ProductDetail = () => {
           <span className="text-pure-white">{product.name}</span>
         </div>
 
-        {/* Core Layout */}
         <div className="flex flex-col lg:flex-row gap-16 mb-24">
           
-          {/* Gallery & 360 Viewer */}
           <div className="lg:w-1/2 flex flex-col gap-6">
             <div className="relative aspect-square bg-[#0f0f0f] border border-gold-dim overflow-hidden flex items-center justify-center">
               {viewer360Active ? (
@@ -108,7 +162,6 @@ export const ProductDetail = () => {
                 <img src={selectedImage} alt={product.name} className="w-full h-full object-cover" />
               )}
 
-              {/* View options */}
               <button 
                 onClick={() => setViewer360Active(!viewer360Active)}
                 className="absolute top-4 right-4 bg-black/70 p-3 rounded-full border border-gold-dim text-champagne hover:bg-champagne hover:text-matte-black transition-colors z-10"
@@ -118,7 +171,6 @@ export const ProductDetail = () => {
               </button>
             </div>
 
-            {/* Thumbnail Navigation */}
             {!viewer360Active && (
               <div className="flex gap-4">
                 <button 
@@ -140,7 +192,6 @@ export const ProductDetail = () => {
             )}
           </div>
 
-          {/* Details Column */}
           <div className="lg:w-1/2 flex flex-col justify-center">
             <span className="font-body text-xs tracking-widest uppercase text-champagne mb-4">
               {product.category} Collection
@@ -157,7 +208,6 @@ export const ProductDetail = () => {
               {product.description}
             </p>
 
-            {/* Attributes */}
             <div className="grid grid-cols-2 gap-6 mb-12">
               <div className="border border-gold-dim p-4">
                 <p className="text-[10px] uppercase tracking-widest text-mid-grey mb-1">Metal Purity</p>
@@ -169,10 +219,15 @@ export const ProductDetail = () => {
               </div>
             </div>
 
-            {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-4 mb-12">
               <button 
-                onClick={() => addToCart(product)}
+                onClick={() => {
+                  if (!authLoading && !isAuthenticated) {
+                    navigate('/auth');
+                    return;
+                  }
+                  addToCart(product);
+                }}
                 className="btn-gold-solid flex-grow flex justify-center"
               >
                 <ShoppingBag size={16} className="mr-2" /> Add To Cart
@@ -186,7 +241,6 @@ export const ProductDetail = () => {
               </button>
             </div>
 
-            {/* Tabs */}
             <div className="border-t border-gold-dim pt-8">
               <div className="flex gap-8 border-b border-gold-dim pb-4 mb-6">
                 {(['details', 'specs', 'shipping'] as const).map((tab) => (
@@ -234,11 +288,10 @@ export const ProductDetail = () => {
           </div>
         </div>
 
-        {/* Related Products */}
         {relatedProducts.length > 0 && (
           <div className="border-t border-gold-dim pt-24">
             <h2 className="font-heading text-3xl tracking-widest text-pure-white mb-12 text-center">
-              You May Also Design
+              You May Also Like
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {relatedProducts.map((p) => (

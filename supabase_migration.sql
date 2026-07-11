@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS products (
   name VARCHAR(255) NOT NULL,
   price DECIMAL(12,2) NOT NULL,
   category VARCHAR(50) NOT NULL,
+  product_type VARCHAR(50) DEFAULT 'Other',
   purity VARCHAR(100) NOT NULL,
   image TEXT NOT NULL,
   gallery JSONB DEFAULT '[]',
@@ -41,7 +42,6 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   name VARCHAR(255) NOT NULL,
   email VARCHAR(255) NOT NULL,
   message TEXT NOT NULL,
-  user_id INT REFERENCES users(id) ON DELETE SET NULL,
   is_read BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -56,7 +56,6 @@ CREATE TABLE IF NOT EXISTS appointments (
   date DATE NOT NULL,
   time TIME NOT NULL,
   notes TEXT,
-  user_id INT REFERENCES users(id) ON DELETE SET NULL,
   status VARCHAR(20) DEFAULT 'pending',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -182,32 +181,32 @@ CREATE POLICY "Users can manage own messages" ON contact_messages FOR INSERT WIT
 CREATE POLICY "Users can manage own appointments" ON appointments FOR INSERT WITH CHECK (true);
 
 -- Seed data: products
-INSERT INTO products (id, name, price, category, purity, image, gallery, description, is_new) VALUES
-('p1', 'Imperial Emerald Cut Necklace', 450000.00, 'Diamond', '18K White Gold', 'https://images.unsplash.com/photo-1599643478514-4a250dc3e8a7?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1599643478514-4a250dc3e8a7?q=80&w=1200&auto=format&fit=crop", "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1200&auto=format&fit=crop"]', 'A breathtaking emerald-cut diamond necklace set in 18K white gold.', true),
-('p2', 'Royal Heritage Antique Choker', 850000.00, 'Antique', '22K Yellow Gold', 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=1200&auto=format&fit=crop"]', 'An exquisite heirloom piece featuring intricate filigree work.', false),
-('p3', 'Solitaire Promise Ring', 125000.00, 'Diamond', '18K Rose Gold', 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1200&auto=format&fit=crop"]', 'A classic 1-carat brilliant cut solitaire diamond.', true),
-('p4', 'Temple Lakshmi Coin Haram', 320000.00, 'Temple', '22K Yellow Gold', 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=1200&auto=format&fit=crop"]', 'Traditional South Indian temple jewellery haram.', false),
-('p5', 'Modernist Platinum Cuff', 180000.00, 'Platinum', '950 Platinum', 'https://images.unsplash.com/photo-1599643477874-c483a9062bb5?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1599643477874-c483a9062bb5?q=80&w=1200&auto=format&fit=crop"]', 'A sleek, contemporary platinum cuff bracelet.', false),
-('p6', 'Bridal Polki Matha Patti', 210000.00, 'Bridal', '22K Gold', 'https://images.unsplash.com/photo-1582213795606-2580798efbb0?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1582213795606-2580798efbb0?q=80&w=1200&auto=format&fit=crop"]', 'Stunning bridal hair accessory crafted with uncut diamonds.', false),
-('p7', 'Vintage Pearl Drop Earrings', 85000.00, 'Gold', '22K Yellow Gold', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1200&auto=format&fit=crop"]', 'Elegant drop earrings featuring lustrous South Sea pearls.', false),
-('p8', 'Ruby & Diamond Cocktail Ring', 275000.00, 'Diamond', '18K White Gold', 'https://images.unsplash.com/photo-1574880596353-81b0a1d5a7d7?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1574880596353-81b0a1d5a7d7?q=80&w=1200&auto=format&fit=crop"]', 'A magnificent cocktail ring centering a vivid red Burmese ruby.', true);
+INSERT INTO products (id, name, price, category, product_type, purity, image, gallery, description, is_new) VALUES
+('p1', 'Imperial Emerald Cut Necklace', 450000.00, 'Diamond', 'Necklaces', '18K White Gold', 'https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=1200&auto=format&fit=crop", "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1200&auto=format&fit=crop"]', 'A breathtaking emerald-cut diamond necklace set in 18K white gold.', true),
+('p2', 'Royal Heritage Antique Choker', 850000.00, 'Antique', 'Necklaces', '22K Yellow Gold', 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=1200&auto=format&fit=crop"]', 'An exquisite heirloom piece featuring intricate filigree work.', false),
+('p3', 'Solitaire Promise Ring', 125000.00, 'Diamond', 'Rings', '18K Rose Gold', 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1200&auto=format&fit=crop"]', 'A classic 1-carat brilliant cut solitaire diamond.', true),
+('p4', 'Temple Lakshmi Coin Haram', 320000.00, 'Temple', 'Necklaces', '22K Yellow Gold', 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=1200&auto=format&fit=crop"]', 'Traditional South Indian temple jewellery haram.', false),
+('p5', 'Modernist Platinum Cuff', 180000.00, 'Platinum', 'Bracelets', '950 Platinum', 'https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=1200&auto=format&fit=crop"]', 'A sleek, contemporary platinum cuff bracelet.', false),
+('p6', 'Bridal Polki Matha Patti', 210000.00, 'Bridal', 'Bangles', '22K Gold', 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1200&auto=format&fit=crop"]', 'Stunning bridal hair accessory crafted with uncut diamonds.', false),
+('p7', 'Vintage Pearl Drop Earrings', 85000.00, 'Gold', 'Earrings', '22K Yellow Gold', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1200&auto=format&fit=crop"]', 'Elegant drop earrings featuring lustrous South Sea pearls.', false),
+('p8', 'Ruby & Diamond Cocktail Ring', 275000.00, 'Diamond', 'Rings', '18K White Gold', 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=800&auto=format&fit=crop', '["https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1200&auto=format&fit=crop"]', 'A magnificent cocktail ring centering a vivid red Burmese ruby.', true);
 
 -- Seed data: collections
 INSERT INTO collections (id, title, description, image, display_order, is_active) VALUES
 ('gold', 'Gold Jewellery', 'Timeless 22K pure gold masterpieces.', 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1200&auto=format&fit=crop', 1, true),
 ('diamond', 'Diamond Jewellery', 'VVS-IF certified brilliant cut diamonds.', 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1200&auto=format&fit=crop', 2, true),
 ('platinum', 'Platinum Collection', 'Rare, pure, eternal platinum designs.', 'https://images.unsplash.com/photo-1599643477874-c483a9062bb5?q=80&w=1200&auto=format&fit=crop', 3, true),
-('bridal', 'Bridal Trousseau', 'Grandeur for your most special day.', 'https://images.unsplash.com/photo-1582213795606-2580798efbb0?q=80&w=1200&auto=format&fit=crop', 4, true),
+('bridal', 'Bridal Trousseau', 'Grandeur for your most special day.', 'https://images.unsplash.com/photo-1596944924616-7b38e7cfac36?q=80&w=1200&auto=format&fit=crop', 4, true),
 ('antique', 'Antique Heritage', 'Heirlooms passed down generations.', 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=1200&auto=format&fit=crop', 5, true),
 ('temple', 'Temple Jewellery', 'Divine craftsmanship from the south.', 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=1200&auto=format&fit=crop', 6, true),
 ('silver', 'Sterling Silver', 'Modern elegance in 92.5 silver.', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1200&auto=format&fit=crop', 7, true),
-('custom', 'Bespoke Custom', 'Bring your vision to life.', 'https://images.unsplash.com/photo-1574880596353-81b0a1d5a7d7?q=80&w=1200&auto=format&fit=crop', 8, true);
+('custom', 'Bespoke Custom', 'Bring your vision to life.', 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1200&auto=format&fit=crop', 8, true);
 
 -- Seed data: signature collections
 INSERT INTO signature_collections (id, title, subtitle, image) VALUES
-('royal', 'The Royal Collection', 'High Jewellery', 'https://images.unsplash.com/photo-1599643478524-fb524b0445d3?q=80&w=1600&auto=format&fit=crop'),
+('royal', 'The Royal Collection', 'High Jewellery', 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1600&auto=format&fit=crop'),
 ('heritage', 'Heritage Revived', 'Antique Masterpieces', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1600&auto=format&fit=crop'),
-('bridal-edit', 'The Bridal Edit', 'Wedding Trousseau', 'https://images.unsplash.com/photo-1582213795606-2580798efbb0?q=80&w=1600&auto=format&fit=crop'),
+('bridal-edit', 'The Bridal Edit', 'Wedding Trousseau', 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1600&auto=format&fit=crop'),
 ('diamond-solitaire', 'Solitaire Elegance', 'Rare Diamonds', 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1600&auto=format&fit=crop');
 
 -- Seed data: gold rates
@@ -217,3 +216,37 @@ INSERT INTO gold_rates (metal, purity, price, unit) VALUES
 ('Gold', '18K Gold', '₹5,410/g', 'per gram'),
 ('Silver', 'Silver', '₹92/g', 'per gram'),
 ('Platinum', 'Platinum', '₹2,650/g', 'per gram');
+
+-- Seed data: featured products
+INSERT INTO featured_products (product_id, display_order) VALUES
+('p1', 1),
+('p3', 2),
+('p8', 3),
+('p5', 4);
+
+-- Seed data: explore cards
+INSERT INTO explore_cards (id, title, description, image, button_text, button_link, display_order, is_active) VALUES
+('exp1', 'Wedding Collection', 'Discover our curated bridal jewellery for your special day.', 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1200&auto=format&fit=crop', 'Explore', '/collections?category=bridal', 1, true),
+('exp2', 'Custom Design', 'Bring your vision to life with our bespoke jewellery design service.', 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1200&auto=format&fit=crop', 'Get Started', '/appointment', 2, true),
+('exp3', 'Gold Rate Today', 'Stay updated with the latest gold and precious metal prices.', 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?q=80&w=1200&auto=format&fit=crop', 'Check Rates', '/gold-rates', 3, true);
+
+-- Storage policies for the 'images' bucket
+-- Allow public read access to all images
+CREATE POLICY "Public read access for images"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'images');
+
+-- Allow any authenticated user to upload images (backend uses service key which bypasses RLS)
+CREATE POLICY "Authenticated users can upload images"
+ON storage.objects FOR INSERT
+WITH CHECK (bucket_id = 'images');
+
+-- Allow authenticated users to update images
+CREATE POLICY "Authenticated users can update images"
+ON storage.objects FOR UPDATE
+USING (bucket_id = 'images');
+
+-- Allow authenticated users to delete images
+CREATE POLICY "Authenticated users can delete images"
+ON storage.objects FOR DELETE
+USING (bucket_id = 'images');

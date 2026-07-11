@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { products } from '../data/products';
 import { ProductCard } from '../components/ui/ProductCard';
 import { initScrollAnimations } from '../utils/gsapAnimations';
+import type { Product } from '../data/products';
+import { products as fallbackProducts } from '../data/products';
 
 export const Collections = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || 'All';
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [products, setProducts] = useState<Product[]>(fallbackProducts);
+  const [loading, setLoading] = useState(true);
 
   const categories = ['All', 'Diamond', 'Gold', 'Platinum', 'Antique', 'Temple', 'Bridal'];
 
@@ -17,8 +20,35 @@ export const Collections = () => {
   }, [searchParams]);
 
   useEffect(() => {
+    fetchProducts();
+  }, [selectedCategory]);
+
+  useEffect(() => {
     initScrollAnimations();
   }, [selectedCategory]);
+
+  const fetchProducts = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (selectedCategory !== 'All') params.set('category', selectedCategory.toLowerCase());
+      const res = await fetch(`/api/products?${params}`);
+      const data = await res.json();
+      if (data.success && data.products?.length > 0) {
+        setProducts(data.products.map((p: any) => ({
+          id: p.id, name: p.name, price: Number(p.price), category: p.category,
+          productType: p.product_type || p.productType || 'Other',
+          purity: p.purity, image: p.image, gallery: p.gallery || [],
+          description: p.description, isNew: !!p.is_new,
+        })));
+      } else {
+        setProducts(fallbackProducts);
+      }
+    } catch {
+      setProducts(fallbackProducts);
+    }
+    setLoading(false);
+  };
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
@@ -30,15 +60,10 @@ export const Collections = () => {
     setSearchParams(searchParams);
   };
 
-  const filteredProducts = selectedCategory === 'All' 
-    ? products 
-    : products.filter(p => p.category.toLowerCase() === selectedCategory.toLowerCase());
-
   return (
     <div className="page-enter pt-32 pb-24 bg-matte-black min-h-screen">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">
         
-        {/* Title */}
         <div className="text-center mb-16">
           <span className="font-body text-xs tracking-[0.3em] uppercase text-champagne mb-4 block">
             Discover Aurum
@@ -51,7 +76,6 @@ export const Collections = () => {
           </p>
         </div>
 
-        {/* Filters */}
         <div className="flex flex-wrap justify-center gap-4 mb-16 border-b border-gold-dim pb-8">
           {categories.map((category) => (
             <button
@@ -68,10 +92,11 @@ export const Collections = () => {
           ))}
         </div>
 
-        {/* Product Grid */}
-        {filteredProducts.length > 0 ? (
+        {loading ? (
+          <div className="text-center py-24"><p className="font-body text-mid-grey">Loading...</p></div>
+        ) : products.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 gap-y-12">
-            {filteredProducts.map((product) => (
+            {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

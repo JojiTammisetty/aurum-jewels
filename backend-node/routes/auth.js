@@ -56,7 +56,7 @@ router.post('/register', async (req, res) => {
       return jsonResponse(res, { success: false, message: 'Registration failed. Please try again.' }, 500);
     }
 
-    // Create user in users table
+    // Create user in users table with matching ID
     const { error: insertErr } = await db.from('users').insert({
       name: data.name,
       email: data.email,
@@ -68,6 +68,8 @@ router.post('/register', async (req, res) => {
     });
     if (insertErr) {
       console.error('User table insert failed:', insertErr.message);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id).catch(() => {});
+      return jsonResponse(res, { success: false, message: 'Registration failed. Please try again.' }, 500);
     }
 
     try {
@@ -134,14 +136,12 @@ router.post('/register-supabase', async (req, res) => {
     const hashedPassword = await bcrypt.hash(data.password, 12);
 
     const { error: dbErr } = await db.from('users').insert({
-      id: newUser.user.id,
       name: data.name,
       email: data.email,
       mobile: data.mobile,
       password: hashedPassword,
       role: 'user',
       is_verified: 1,
-      supabase_uid: newUser.user.id,
       verify_token: otp,
     });
     if (dbErr) console.warn('User table insert failed, Supabase auth user created:', dbErr.message);

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
 export const EntryGate: React.FC = () => {
@@ -70,18 +69,6 @@ export const EntryGate: React.FC = () => {
 
     const res = await verifyOtp(otpEmail, otp);
     if (res.success) {
-      // Auto-login via Supabase after OTP verification
-      if (otpPassword) {
-        const { error: loginError } = await supabase.auth.signInWithPassword({
-          email: otpEmail,
-          password: otpPassword,
-        });
-        if (loginError) {
-          setOtpError('Email verified. Please sign in manually.');
-          setLoading(false);
-          return;
-        }
-      }
       window.location.reload();
     } else {
       setOtpError(res.message || 'Invalid code');

@@ -21,7 +21,7 @@ export const collections = [
     id: 'bridal',
     title: 'Bridal Trousseau',
     description: 'Grandeur for your most special day.',
-    image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1200&auto=format&fit=crop',
+    image: 'https://images.unsplash.com/photo-1596944924616-7b38e7cfac36?q=80&w=1200&auto=format&fit=crop',
   },
   {
     id: 'antique',

@@ -6,23 +6,23 @@ const router = Router();
 
 router.get('/', async (req, res) => {
   try {
-    const { category, search, sort, collection, metal, minPrice, maxPrice } = req.query;
+    const { category, product_type, search, sort, collection, metal, minPrice, maxPrice } = req.query;
     let query = db.from('products').select('*');
 
     if (category) query = query.eq('category', category);
+    if (product_type) query = query.eq('product_type', product_type);
     if (collection) query = query.in('id', db.from('collection_products').select('product_id').eq('collection_id', collection));
     if (metal) query = query.ilike('purity', `%${metal}%`);
     if (minPrice) query = query.gte('price', parseFloat(minPrice));
     if (maxPrice) query = query.lte('price', parseFloat(maxPrice));
     if (search) {
-      query = query.or(`name.ilike.%${search}%,category.ilike.%${search}%,description.ilike.%${search}%`);
+      query = query.or(`name.ilike.%${search}%,category.ilike.%${search}%,product_type.ilike.%${search}%,description.ilike.%${search}%`);
     }
 
     switch (sort) {
       case 'price_asc': query = query.order('price', { ascending: true }); break;
       case 'price_desc': query = query.order('price', { ascending: false }); break;
-      case 'newest': query = query.order('created_at', { ascending: false }); break;
-      default: query = query.order('is_new', { ascending: false }).order('created_at', { ascending: false });
+      default: query = query.order('is_new', { ascending: false }).order('created_at', { ascending: false }); break;
     }
 
     const { data: rows, error } = await query;

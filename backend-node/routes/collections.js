@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
       .from('collections')
       .select('*')
       .or('is_active.eq.1,is_active.is.null')
-      .order('display_order', { ascending: true });
+      .order('created_at', { ascending: false });
     if (error) throw error;
     return jsonResponse(res, { success: true, collections: rows });
   } catch (err) {
@@ -23,7 +23,7 @@ router.get('/signature', async (req, res) => {
     const { data: rows, error } = await db
       .from('signature_collections')
       .select('*')
-      .order('id', { ascending: true });
+      .order('created_at', { ascending: false });
     if (error) throw error;
     return jsonResponse(res, { success: true, collections: rows });
   } catch (err) {

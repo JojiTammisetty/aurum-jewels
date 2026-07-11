@@ -15,9 +15,9 @@ import { initScrollAnimations } from '../utils/gsapAnimations';
 
 export const Home = () => {
   useEffect(() => {
-    // Wait a brief moment for DOM to load fully to initialize scroll triggers
     const timeout = setTimeout(() => {
-      initScrollAnimations();
+      const cleanup = initScrollAnimations();
+      return () => { if (cleanup) cleanup(); };
     }, 100);
 
     return () => clearTimeout(timeout);

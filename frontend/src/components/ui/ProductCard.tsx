@@ -1,9 +1,10 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Search } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 
 interface ProductCardProps {
   product: Product;
@@ -12,10 +13,16 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { wishlist, addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { isAuthenticated, loading } = useAuth();
+  const navigate = useNavigate();
   const isWishlisted = isInWishlist(product.id);
 
   const handleWishlistClick = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (!loading && !isAuthenticated) {
+      navigate('/auth');
+      return;
+    }
     if (isWishlisted) {
       removeFromWishlist(product.id);
     } else {
@@ -25,6 +32,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (!loading && !isAuthenticated) {
+      navigate('/auth');
+      return;
+    }
     addToCart(product);
   };
 

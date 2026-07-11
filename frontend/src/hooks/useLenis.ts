@@ -1,5 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Lenis from 'lenis';
+
+let globalLenis: Lenis | null = null;
+
+export const stopLenis = () => {
+  if (globalLenis) globalLenis.stop();
+};
+
+export const startLenis = () => {
+  if (globalLenis) globalLenis.start();
+};
 
 export const useLenis = () => {
   useEffect(() => {
@@ -11,6 +21,8 @@ export const useLenis = () => {
       smoothWheel: true,
     });
 
+    globalLenis = lenis;
+
     function raf(time: number) {
       lenis.raf(time);
       requestAnimationFrame(raf);
@@ -19,6 +31,7 @@ export const useLenis = () => {
     requestAnimationFrame(raf);
 
     return () => {
+      globalLenis = null;
       lenis.destroy();
     };
   }, []);

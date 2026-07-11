@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 
 export const Auth = () => {
@@ -32,17 +31,6 @@ export const Auth = () => {
     setLoading(true);
     const res = await verifyOtp(otpEmail, otp);
     if (res.success) {
-      if (otpPassword) {
-        const { error: loginError } = await supabase.auth.signInWithPassword({
-          email: otpEmail,
-          password: otpPassword,
-        });
-        if (loginError) {
-          setOtpError('Email verified. Please sign in manually.');
-          setLoading(false);
-          return;
-        }
-      }
       setSubmitted(true);
       setTimeout(() => {
         setSubmitted(false);

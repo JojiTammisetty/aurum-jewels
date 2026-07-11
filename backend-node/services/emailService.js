@@ -61,11 +61,78 @@ const templates = {
   }),
   'consultation-confirmation': (data) => ({
     subject: 'Consultation Booking Confirmed – Aurum Jewels',
-    html: `...`,
+    html: `
+      <!DOCTYPE html>
+      <html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#0a0a0a;font-family:'Georgia',serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;">
+          <tr><td style="padding:40px 20px;text-align:center;background:#1a1a1a;">
+            <h1 style="color:#d4af37;font-size:28px;letter-spacing:4px;margin:0;text-transform:uppercase;">Aurum</h1>
+            <p style="color:#8a8a8a;font-size:11px;letter-spacing:6px;text-transform:uppercase;margin:4px 0 0;">Jewels</p>
+          </td></tr>
+          <tr><td style="padding:40px 20px;background:#0a0a0a;">
+            <h2 style="color:#faf9f6;font-size:22px;margin:0 0 8px;">Consultation Confirmed</h2>
+            <p style="color:#b0a99a;font-size:15px;line-height:1.7;margin:0 0 24px;">Hello ${data.name}, your private consultation has been confirmed. We look forward to welcoming you.</p>
+            <div style="background:#1a1a1a;border:1px solid #d4af37;padding:24px;margin:0 0 24px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding:8px 0;"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Type</span></td>
+                  <td style="padding:8px 0;text-align:right;"><span style="color:#d4af37;font-size:15px;">${data.type}</span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;border-top:1px solid #333;"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Date</span></td>
+                  <td style="padding:8px 0;border-top:1px solid #333;text-align:right;"><span style="color:#d4af37;font-size:15px;">${data.date}</span></td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;border-top:1px solid #333;"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Time</span></td>
+                  <td style="padding:8px 0;border-top:1px solid #333;text-align:right;"><span style="color:#d4af37;font-size:15px;">${data.time}</span></td>
+                </tr>
+              </table>
+            </div>
+            <p style="color:#6a645a;font-size:13px;line-height:1.6;">If you need to reschedule, please contact us at least 24 hours in advance.</p>
+          </td></tr>
+          <tr><td style="padding:20px;text-align:center;background:#1a1a1a;">
+            <p style="color:#6a645a;font-size:11px;margin:0;">&copy; 2026 Aurum Jewels. Crafted with passion.</p>
+          </td></tr>
+        </table>
+      </body></html>`,
   }),
   'order-confirmation': (data) => ({
     subject: 'Order Confirmed – Aurum Jewels',
-    html: `...`,
+    html: `
+      <!DOCTYPE html>
+      <html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#0a0a0a;font-family:'Georgia',serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;">
+          <tr><td style="padding:40px 20px;text-align:center;background:#1a1a1a;">
+            <h1 style="color:#d4af37;font-size:28px;letter-spacing:4px;margin:0;text-transform:uppercase;">Aurum</h1>
+            <p style="color:#8a8a8a;font-size:11px;letter-spacing:6px;text-transform:uppercase;margin:4px 0 0;">Jewels</p>
+          </td></tr>
+          <tr><td style="padding:40px 20px;background:#0a0a0a;">
+            <h2 style="color:#faf9f6;font-size:22px;margin:0 0 8px;">Order Confirmed</h2>
+            <p style="color:#b0a99a;font-size:15px;line-height:1.7;margin:0 0 24px;">Hello ${data.name}, thank you for your order. We are preparing your pieces with the utmost care.</p>
+            <div style="background:#1a1a1a;border:1px solid #d4af37;padding:24px;margin:0 0 24px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding:8px 0;"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Order ID</span></td>
+                  <td style="padding:8px 0;text-align:right;"><span style="color:#d4af37;font-size:15px;">#${data.orderId}</span></td>
+                </tr>
+                ${data.items ? `<tr><td style="padding:8px 0;border-top:1px solid #333;" colspan="2"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Items</span></td></tr>
+                ${data.items.map(item => `<tr>
+                  <td style="padding:4px 8px;"><span style="color:#b0a99a;font-size:14px;">${item.name} &times; ${item.quantity}</span></td>
+                  <td style="padding:4px 8px;text-align:right;"><span style="color:#d4af37;font-size:14px;">₹${Number(item.price).toLocaleString('en-IN')}</span></td>
+                </tr>`).join('')}` : ''}
+                <tr>
+                  <td style="padding:12px 0;border-top:1px solid #333;"><span style="color:#6a645a;font-size:13px;text-transform:uppercase;letter-spacing:2px;">Total</span></td>
+                  <td style="padding:12px 0;border-top:1px solid #333;text-align:right;"><span style="color:#d4af37;font-size:18px;font-weight:bold;">₹${Number(data.total).toLocaleString('en-IN')}</span></td>
+                </tr>
+              </table>
+            </div>
+            <p style="color:#6a645a;font-size:13px;line-height:1.6;">You will receive a shipping notification once your order is dispatched.</p>
+          </td></tr>
+          <tr><td style="padding:20px;text-align:center;background:#1a1a1a;">
+            <p style="color:#6a645a;font-size:11px;margin:0;">&copy; 2026 Aurum Jewels. Crafted with passion.</p>
+          </td></tr>
+        </table>
+      </body></html>`,
   }),
 };
 

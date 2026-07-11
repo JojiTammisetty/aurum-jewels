@@ -28,6 +28,40 @@ router.post('/setup-storage', async (req, res) => {
   }
 });
 
+// Upload image to Supabase Storage via backend (service key bypasses RLS)
+router.post('/upload', async (req, res) => {
+  try {
+    const { file, fileName, contentType } = req.body;
+    if (!file || !fileName) {
+      return jsonResponse(res, { success: false, message: 'file (base64) and fileName are required' }, 400);
+    }
+
+    const buffer = Buffer.from(file, 'base64');
+    const filePath = `uploads/${fileName}`;
+
+    const { error } = await supabaseAdmin.storage
+      .from('images')
+      .upload(filePath, buffer, {
+        contentType: contentType || 'image/jpeg',
+        upsert: true,
+      });
+
+    if (error) {
+      console.error('Upload error:', error.message);
+      return jsonResponse(res, { success: false, message: error.message }, 500);
+    }
+
+    const { data: urlData } = supabaseAdmin.storage
+      .from('images')
+      .getPublicUrl(filePath);
+
+    return jsonResponse(res, { success: true, url: urlData.publicUrl, path: filePath });
+  } catch (err) {
+    console.error('Upload error:', err);
+    return jsonResponse(res, { success: false, message: 'Upload failed. Please try again.' }, 500);
+  }
+});
+
 // Dashboard
 router.get('/dashboard', async (req, res) => {
   try {
@@ -93,11 +127,12 @@ router.post('/products', async (req, res) => {
       name: d.name,
       price: d.price,
       category: d.category,
+      product_type: d.productType || 'Other',
       purity: d.purity,
       image: d.image,
       gallery: d.gallery || [],
       description: d.description,
-      is_new: d.isNew ? 1 : 0,
+      is_new: d.isNew || false,
     });
     if (upsertErr) throw upsertErr;
 
@@ -274,12 +309,15 @@ router.post('/gold-rates', async (req, res) => {
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
     if (d.id) {
-      await db.from('gold_rates').update({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' }).eq('id', d.id);
+      const { error: updErr } = await db.from('gold_rates').update({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' }).eq('id', d.id);
+      if (updErr) throw updErr;
     } else {
-      await db.from('gold_rates').insert({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' });
+      const { error: insErr } = await db.from('gold_rates').insert({ metal: d.metal, purity: d.purity, price: d.price, unit: d.unit || 'per gram' });
+      if (insErr) throw insErr;
     }
     return jsonResponse(res, { success: true, message: 'Rate saved' });
   } catch (err) {
+    console.error('Save gold rate error:', err.message);
     return jsonResponse(res, { success: false, message: 'Failed to save rate.' }, 500);
   }
 });
@@ -324,6 +362,47 @@ router.get('/newsletter', async (req, res) => {
     return jsonResponse(res, { success: true, subscribers: rows });
   } catch (err) {
     return jsonResponse(res, { success: false, message: 'Failed to load subscribers.' }, 500);
+  }
+});
+
+// Signature Collections
+router.get('/signature', async (req, res) => {
+  try {
+    const { data: rows, error } = await db.from('signature_collections').select('*').order('id', { ascending: true });
+    if (error) throw error;
+    return jsonResponse(res, { success: true, collections: rows });
+  } catch (err) {
+    return jsonResponse(res, { success: false, message: 'Failed to load signature collections.' }, 500);
+  }
+});
+
+router.post('/signature', async (req, res) => {
+  try {
+    const d = req.body;
+    const error = validateRequired(d, ['id', 'title', 'subtitle', 'image']);
+    if (error) return jsonResponse(res, { success: false, message: error }, 400);
+
+    const { error: upsertErr } = await db.from('signature_collections').upsert({
+      id: d.id,
+      title: d.title,
+      subtitle: d.subtitle,
+      image: d.image,
+    });
+    if (upsertErr) throw upsertErr;
+    return jsonResponse(res, { success: true, message: 'Signature collection saved', id: d.id });
+  } catch (err) {
+    console.error('Save signature error:', err.message);
+    return jsonResponse(res, { success: false, message: 'Failed to save signature collection.' }, 500);
+  }
+});
+
+router.delete('/signature/:id', async (req, res) => {
+  try {
+    const { error } = await db.from('signature_collections').delete().eq('id', req.params.id);
+    if (error) throw error;
+    return jsonResponse(res, { success: true, message: 'Signature collection deleted' });
+  } catch (err) {
+    return jsonResponse(res, { success: false, message: 'Failed to delete signature collection.' }, 500);
   }
 });
 

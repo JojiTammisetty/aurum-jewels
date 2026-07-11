@@ -57,8 +57,15 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/appointment', appointmentRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 
-app.get('/api/health', (req, res) => {
-  res.json({ success: true, message: 'Aurum Jewels API running' });
+app.get('/api/health', async (req, res) => {
+  try {
+    const { default: db } = await import('./config/database.js');
+    const { error } = await db.from('users').select('id').limit(1);
+    if (error) throw error;
+    res.json({ success: true, message: 'Aurum Jewels API running', db: 'connected' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'API running but database error', db: err.message });
+  }
 });
 
 app.listen(PORT, '0.0.0.0', () => {

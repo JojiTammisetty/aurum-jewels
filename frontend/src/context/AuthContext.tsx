@@ -1,6 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
-import type { User as SupabaseUser } from '@supabase/supabase-js';
 
 interface User {
   id: string;
@@ -26,15 +24,20 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const mapUser = (u: SupabaseUser | null): User | null => {
-  if (!u) return null;
-  return {
-    id: u.id,
-    name: u.user_metadata?.name || '',
-    email: u.email || '',
-    mobile: u.user_metadata?.mobile || '',
-    role: u.user_metadata?.role || 'user',
-  };
+const TOKEN_KEY = 'auth_token';
+
+const fetchUser = async (): Promise<User | null> => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return null;
+  try {
+    const res = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (data.success && data.user) return data.user;
+  } catch {}
+  localStorage.removeItem(TOKEN_KEY);
+  return null;
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -43,38 +46,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [guestMode, setGuestMode] = useState(false);
 
   useEffect(() => {
-    const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        setUser(mapUser(session.user));
-      }
+    fetchUser().then(u => {
+      setUser(u);
       setLoading(false);
-    };
-    init();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(mapUser(session?.user ?? null));
     });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        if (error.message.includes('Invalid login credentials') || error.message.includes('invalid')) {
-          return { success: false, message: 'Invalid email or password' };
-        }
-        if (error.message.includes('Email not confirmed') || error.message.includes('not confirmed')) {
-          return { success: false, message: 'Please verify your email before signing in' };
-        }
-        return { success: false, message: 'Login failed. Please try again.' };
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        return { success: false, message: data.message || 'Login failed. Please try again.' };
+      }
+      if (data.token) {
+        localStorage.setItem(TOKEN_KEY, data.token);
+      }
+      if (data.user) {
+        setUser(data.user);
       }
       return {
         success: true,
-        message: 'Signed in successfully',
-        user: data.user ? mapUser(data.user) : null,
+        message: data.message || 'Signed in successfully',
+        user: data.user || null,
       };
     } catch {
       return { success: false, message: 'Connection error. Please try again.' };
@@ -102,7 +100,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, otp }),
       });
-      return await res.json();
+      const data = await res.json();
+      if (data.success && data.token) {
+        localStorage.setItem(TOKEN_KEY, data.token);
+      }
+      if (data.success && data.user) {
+        setUser(data.user);
+      }
+      return data;
     } catch {
       return { success: false, message: 'Connection error' };
     }
@@ -121,8 +126,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const logout = useCallback(async () => {
-    await supabase.auth.signOut();
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
     setGuestMode(true);
   }, []);
@@ -157,8 +162,7 @@ export const useAuth = () => {
 };
 
 export const authFetch = async (url: string, options: RequestInit = {}) => {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+  const token = localStorage.getItem(TOKEN_KEY);
   const headers = { ...options.headers } as Record<string, string>;
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;

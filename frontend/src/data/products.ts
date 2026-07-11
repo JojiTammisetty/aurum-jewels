@@ -3,6 +3,7 @@ export interface Product {
   name: string;
   price: number;
   category: string;
+  productType: string;
   purity: string;
   image: string;
   gallery: string[];
@@ -16,6 +17,7 @@ export const products: Product[] = [
     name: 'Imperial Emerald Cut Necklace',
     price: 450000,
     category: 'Diamond',
+    productType: 'Necklaces',
     purity: '18K White Gold',
     image: 'https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -30,6 +32,7 @@ export const products: Product[] = [
     name: 'Royal Heritage Antique Choker',
     price: 850000,
     category: 'Antique',
+    productType: 'Necklaces',
     purity: '22K Yellow Gold',
     image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -42,6 +45,7 @@ export const products: Product[] = [
     name: 'Solitaire Promise Ring',
     price: 125000,
     category: 'Diamond',
+    productType: 'Rings',
     purity: '18K Rose Gold',
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -55,6 +59,7 @@ export const products: Product[] = [
     name: 'Temple Lakshmi Coin Haram',
     price: 320000,
     category: 'Temple',
+    productType: 'Necklaces',
     purity: '22K Yellow Gold',
     image: 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -67,6 +72,7 @@ export const products: Product[] = [
     name: 'Modernist Platinum Cuff',
     price: 180000,
     category: 'Platinum',
+    productType: 'Bracelets',
     purity: '950 Platinum',
     image: 'https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -79,6 +85,7 @@ export const products: Product[] = [
     name: 'Bridal Polki Matha Patti',
     price: 210000,
     category: 'Bridal',
+    productType: 'Bangles',
     purity: '22K Gold',
     image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -91,6 +98,7 @@ export const products: Product[] = [
     name: 'Vintage Pearl Drop Earrings',
     price: 85000,
     category: 'Gold',
+    productType: 'Earrings',
     purity: '22K Yellow Gold',
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop',
     gallery: [
@@ -103,6 +111,7 @@ export const products: Product[] = [
     name: 'Ruby & Diamond Cocktail Ring',
     price: 275000,
     category: 'Diamond',
+    productType: 'Rings',
     purity: '18K White Gold',
     image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=800&auto=format&fit=crop',
     gallery: [

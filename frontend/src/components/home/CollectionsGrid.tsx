@@ -1,8 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { CollectionCard } from '../ui/CollectionCard';
-import { collections } from '../../data/collections';
+import { collections as fallbackCollections } from '../../data/collections';
 
 export const CollectionsGrid = () => {
+  const [collections, setCollections] = useState(fallbackCollections);
+
+  useEffect(() => {
+    const fetchCollections = async () => {
+      try {
+        const res = await fetch('/api/collections');
+        const data = await res.json();
+        if (data.success && data.collections?.length > 0) {
+          setCollections(data.collections.map((c: any) => ({
+            id: c.id,
+            title: c.title,
+            description: c.description,
+            image: c.image,
+          })));
+        }
+      } catch {}
+    };
+    fetchCollections();
+  }, []);
+
   return (
     <section className="bg-matte-black section-pad-sm border-t border-gold-dim border-opacity-30">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12">

@@ -1,8 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { signatureCollections } from '../../data/collections';
+import { signatureCollections as fallbackCollections } from '../../data/collections';
 
 export const SignatureCollection = () => {
+  const [collections, setCollections] = useState(fallbackCollections);
+
+  useEffect(() => {
+    const fetchSignature = async () => {
+      try {
+        const res = await fetch('/api/collections/signature');
+        const data = await res.json();
+        if (data.success && data.collections?.length > 0) {
+          setCollections(data.collections.map((c: any) => ({
+            id: c.id,
+            title: c.title,
+            subtitle: c.subtitle || c.description,
+            image: c.image,
+          })));
+        }
+      } catch {}
+    };
+    fetchSignature();
+  }, []);
+
   return (
     <section className="bg-transparent section-pad border-y border-gold-dim">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12 text-center mb-16">
@@ -15,13 +35,12 @@ export const SignatureCollection = () => {
       </div>
 
       <div className="flex flex-col lg:flex-row w-full h-auto lg:h-[80vh]">
-        {signatureCollections.map((item, index) => (
+        {collections.map((item) => (
           <Link 
             key={item.id}
             to={`/collections?category=${item.id}`}
             className="sig-card group flex-1 h-[50vh] lg:h-full relative overflow-hidden flex flex-col justify-end p-8 lg:p-12 border-b lg:border-b-0 lg:border-r border-gold-dim last:border-0"
           >
-            {/* Background Image */}
             <div className="absolute inset-0 z-0">
               <img 
                 src={item.image} 
@@ -32,7 +51,6 @@ export const SignatureCollection = () => {
               <div className="absolute inset-0 bg-card-gradient" />
             </div>
 
-            {/* Content */}
             <div className="relative z-10 translate-y-8 group-hover:translate-y-0 transition-transform duration-700">
               <span className="font-body text-[0.6rem] tracking-[0.3em] uppercase text-champagne mb-4 block">
                 {item.subtitle}
