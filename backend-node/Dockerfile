@@ -1,12 +1,8 @@
-FROM node:20-slim
-
+FROM node:20
+ENV NODE_ENV=production
 WORKDIR /app
-
 COPY package*.json ./
 RUN npm install --production
-
 COPY . .
-
 EXPOSE 8081
-
 CMD ["node", "server.js"]
