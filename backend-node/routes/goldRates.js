@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db from '../config/database.js';
+import Parse from '../config/parse.js';
 import { jsonResponse } from '../utils/helpers.js';
 
 const router = Router();
@@ -14,11 +14,12 @@ const fallbackRates = [
 
 router.get('/', async (req, res) => {
   try {
-    const { data: rows, error } = await db.from('gold_rates').select('*').order('id', { ascending: true });
-    if (error) throw error;
-    return jsonResponse(res, { success: true, rates: rows });
+    const query = new Parse.Query('Gold_Rates');
+    query.ascending('createdAt');
+    const rows = await query.find({ useMasterKey: true });
+    return jsonResponse(res, { success: true, rates: rows.map(r => ({ id: r.id, ...r.attributes })) });
   } catch (err) {
-    console.warn('Supabase unavailable for gold-rates, using fallback:', err.message);
+    console.warn('Parse unavailable for gold-rates, using fallback:', err.message);
     return jsonResponse(res, { success: true, rates: fallbackRates });
   }
 });

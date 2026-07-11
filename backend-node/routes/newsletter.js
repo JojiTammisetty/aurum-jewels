@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import db from '../config/database.js';
+import Parse from '../config/parse.js';
 import { jsonResponse } from '../utils/helpers.js';
 
 const router = Router();
@@ -9,17 +9,21 @@ router.post('/', async (req, res) => {
     const { email } = req.body;
     if (!email) return jsonResponse(res, { success: false, message: 'Email is required' }, 400);
 
-    const { data: existing } = await db.from('newsletter_subscribers').select('id').eq('email', email).maybeSingle();
+    const q = new Parse.Query('Newsletter_Subscribers');
+    q.equalTo('email', email);
+    const existing = await q.first({ useMasterKey: true });
     if (existing) {
       return jsonResponse(res, { success: true, message: 'You are already subscribed.' });
     }
 
-    const { error } = await db.from('newsletter_subscribers').insert({ email });
-    if (error) throw error;
+    const Sub = Parse.Object.extend('Newsletter_Subscribers');
+    const sub = new Sub();
+    sub.set('email', email);
+    await sub.save(null, { useMasterKey: true });
 
     return jsonResponse(res, { success: true, message: 'Subscribed successfully!' });
   } catch (err) {
-    return jsonResponse(res, { success: false, message: 'Subscription failed. Please try again.' }, 500);
+    return jsonResponse(res, { success: false, message: 'Subscription failed.' }, 500);
   }
 });
 

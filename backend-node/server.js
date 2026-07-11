@@ -59,10 +59,10 @@ app.use('/api/newsletter', newsletterRoutes);
 
 app.get('/api/health', async (req, res) => {
   try {
-    const { default: db } = await import('./config/database.js');
-    const { error } = await db.from('users').select('id').limit(1);
-    if (error) throw error;
-    res.json({ success: true, message: 'Aurum Jewels API running', db: 'connected' });
+    const { default: Parse } = await import('./config/parse.js');
+    const q = new Parse.Query('Users');
+    await q.find({ useMasterKey: true });
+    res.json({ success: true, message: 'Aurum Jewels API running', db: 'connected (Back4App)' });
   } catch (err) {
     res.status(500).json({ success: false, message: 'API running but database error', db: err.message });
   }

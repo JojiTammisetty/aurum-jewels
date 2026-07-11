@@ -1,140 +1,118 @@
-import mysql from 'mysql2/promise';
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+dotenv.config({ path: join(__dirname, '.env') });
+
+import Parse from './config/parse.js';
+
+const seedClass = async (className, items) => {
+  const count = async () => {
+    const q = new Parse.Query(className);
+    const results = await q.find({ useMasterKey: true });
+    return results.length;
+  };
+
+  const existingCount = await count();
+  if (existingCount > 0) {
+    console.log(`  ${className}: ${existingCount} items already exist, skipping...`);
+    return;
+  }
+
+  const Class = Parse.Object.extend(className);
+  for (const item of items) {
+    const obj = new Class();
+    Object.entries(item).forEach(([key, value]) => obj.set(key, value));
+    await obj.save(null, { useMasterKey: true });
+  }
+  console.log(`  ${className}: Seeded ${items.length} items`);
+};
+
+const seedAdminUser = async () => {
+  const q = new Parse.Query('Users');
+  q.equalTo('email', 'admin@aurumjewels.com');
+  const existing = await q.first({ useMasterKey: true });
+  if (existing) {
+    console.log('  Users: Admin user already exists, skipping...');
+    return;
+  }
+
+  const bcrypt = await import('bcryptjs');
+  const bcryptDefault = bcrypt.default || bcrypt;
+  const Users = Parse.Object.extend('Users');
+  const admin = new Users();
+  admin.set('name', 'Admin');
+  admin.set('email', 'admin@aurumjewels.com');
+  admin.set('mobile', '9999999999');
+  admin.set('password', await bcryptDefault.hash('admin123', 12));
+  admin.set('role', 'admin');
+  admin.set('is_verified', 1);
+  await admin.save(null, { useMasterKey: true });
+  console.log('  Users: Admin user seeded (admin@aurumjewels.com / admin123)');
+};
+
+const products = [
+  { name: 'Imperial Emerald Cut Necklace', price: 450000, category: 'Diamond', product_type: 'Necklaces', purity: '18K White Gold', image: 'https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=1200&auto=format&fit=crop','https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1200&auto=format&fit=crop'], description: 'A breathtaking emerald-cut diamond necklace set in 18K white gold, exuding timeless elegance. Certified VVS-IF.', is_new: true },
+  { name: 'Royal Heritage Antique Choker', price: 850000, category: 'Antique', product_type: 'Necklaces', purity: '22K Yellow Gold', image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=1200&auto=format&fit=crop'], description: 'An exquisite heirloom piece featuring intricate filigree work and precious gemstone drops.', is_new: false },
+  { name: 'Solitaire Promise Ring', price: 125000, category: 'Diamond', product_type: 'Rings', purity: '18K Rose Gold', image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1200&auto=format&fit=crop'], description: 'A classic 1-carat brilliant cut solitaire diamond on a sleek 18K rose gold band.', is_new: true },
+  { name: 'Temple Lakshmi Coin Haram', price: 320000, category: 'Temple', product_type: 'Necklaces', purity: '22K Yellow Gold', image: 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=1200&auto=format&fit=crop'], description: 'Traditional South Indian temple jewellery haram featuring Goddess Lakshmi motifs.', is_new: false },
+  { name: 'Modernist Platinum Cuff', price: 180000, category: 'Platinum', product_type: 'Bracelets', purity: '950 Platinum', image: 'https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=1200&auto=format&fit=crop'], description: 'A sleek contemporary platinum cuff bracelet for the modern individual.', is_new: false },
+  { name: 'Bridal Polki Matha Patti', price: 210000, category: 'Bridal', product_type: 'Bangles', purity: '22K Gold', image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1200&auto=format&fit=crop'], description: 'Stunning bridal hair accessory crafted with uncut diamonds and pearl drops.', is_new: false },
+  { name: 'Vintage Pearl Drop Earrings', price: 85000, category: 'Gold', product_type: 'Earrings', purity: '22K Yellow Gold', image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1200&auto=format&fit=crop'], description: 'Elegant drop earrings featuring lustrous South Sea pearls.', is_new: false },
+  { name: 'Ruby & Diamond Cocktail Ring', price: 275000, category: 'Diamond', product_type: 'Rings', purity: '18K White Gold', image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=800&auto=format&fit=crop', gallery: ['https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1200&auto=format&fit=crop'], description: 'A magnificent cocktail ring centering a vivid red Burmese ruby.', is_new: true },
+];
+
+const collections = [
+  { id: 'gold', title: 'Gold Jewellery', description: 'Timeless 22K pure gold masterpieces.', image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=1200&auto=format&fit=crop', display_order: 0, is_active: 1 },
+  { id: 'diamond', title: 'Diamond Jewellery', description: 'VVS-IF certified brilliant cut diamonds.', image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1200&auto=format&fit=crop', display_order: 1, is_active: 1 },
+  { id: 'platinum', title: 'Platinum Collection', description: 'Rare, pure, eternal platinum designs.', image: 'https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=1200&auto=format&fit=crop', display_order: 2, is_active: 1 },
+  { id: 'bridal', title: 'Bridal Trousseau', description: 'Grandeur for your most special day.', image: 'https://images.unsplash.com/photo-1596944924616-7b38e7cfac36?q=80&w=1200&auto=format&fit=crop', display_order: 3, is_active: 1 },
+  { id: 'antique', title: 'Antique Heritage', description: 'Heirlooms passed down generations.', image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?q=80&w=1200&auto=format&fit=crop', display_order: 4, is_active: 1 },
+  { id: 'temple', title: 'Temple Jewellery', description: 'Divine craftsmanship from the south.', image: 'https://images.unsplash.com/photo-1601121141461-9d6647bca1ed?q=80&w=1200&auto=format&fit=crop', display_order: 5, is_active: 1 },
+  { id: 'silver', title: 'Sterling Silver', description: 'Modern elegance in 92.5 silver.', image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1200&auto=format&fit=crop', display_order: 6, is_active: 1 },
+  { id: 'custom', title: 'Bespoke Custom', description: 'Bring your vision to life.', image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?q=80&w=1200&auto=format&fit=crop', display_order: 7, is_active: 1 },
+];
+
+const signatureCollections = [
+  { id: 'royal', title: 'The Royal Collection', subtitle: 'High Jewellery', image: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?q=80&w=1600&auto=format&fit=crop' },
+  { id: 'heritage', title: 'Heritage Revived', subtitle: 'Antique Masterpieces', image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=1600&auto=format&fit=crop' },
+  { id: 'bridal-edit', title: 'The Bridal Edit', subtitle: 'Wedding Trousseau', image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1600&auto=format&fit=crop' },
+  { id: 'diamond-solitaire', title: 'Solitaire Elegance', subtitle: 'Rare Diamonds', image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=1600&auto=format&fit=crop' },
+];
+
+const goldRates = [
+  { metal: 'Gold', purity: '24K Gold', price: '₹7,150/g', unit: 'per gram' },
+  { metal: 'Gold', purity: '22K Gold', price: '₹6,580/g', unit: 'per gram' },
+  { metal: 'Gold', purity: '18K Gold', price: '₹5,410/g', unit: 'per gram' },
+  { metal: 'Silver', purity: '999', price: '₹92/g', unit: 'per gram' },
+  { metal: 'Platinum', purity: '950', price: '₹2,650/g', unit: 'per gram' },
+];
 
 async function migrate() {
-  const db = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'aurum_jewels',
-  });
+  console.log('Starting migration to Back4App...\n');
 
-  console.log('Connected. Running migration...');
+  console.log('Seeding admin user...');
+  await seedAdminUser();
 
-  // Users table - add missing columns
-  const userCols = ['mobile', 'role', 'is_verified', 'verify_token', 'reset_token', 'reset_expires', 'supabase_uid'];
-  for (const col of userCols) {
-    try {
-      if (col === 'mobile') await db.execute('ALTER TABLE users ADD COLUMN mobile VARCHAR(20) DEFAULT NULL AFTER email');
-      else if (col === 'role') await db.execute("ALTER TABLE users ADD COLUMN role VARCHAR(20) DEFAULT 'user' AFTER password");
-      else if (col === 'is_verified') await db.execute('ALTER TABLE users ADD COLUMN is_verified TINYINT(1) DEFAULT 0 AFTER role');
-      else if (col === 'verify_token') await db.execute('ALTER TABLE users ADD COLUMN verify_token VARCHAR(255) DEFAULT NULL AFTER is_verified');
-      else if (col === 'reset_token') await db.execute('ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) DEFAULT NULL AFTER verify_token');
-      else if (col === 'reset_expires') await db.execute('ALTER TABLE users ADD COLUMN reset_expires DATETIME DEFAULT NULL AFTER reset_token');
-      else if (col === 'supabase_uid') await db.execute('ALTER TABLE users ADD COLUMN supabase_uid VARCHAR(255) DEFAULT NULL AFTER reset_expires');
-      console.log(`  Added column: ${col}`);
-    } catch (e) {
-      if (!e.message.includes('Duplicate column')) console.log(`  Skipped ${col}: ${e.message}`);
-    }
-  }
+  console.log('\nSeeding products...');
+  await seedClass('Products', products);
 
-  // Collections - add display_order and is_active
-  const colCols = ['display_order', 'is_active'];
-  for (const col of colCols) {
-    try {
-      if (col === 'display_order') await db.execute('ALTER TABLE collections ADD COLUMN display_order INT DEFAULT 0');
-      else if (col === 'is_active') await db.execute('ALTER TABLE collections ADD COLUMN is_active TINYINT(1) DEFAULT 1');
-      console.log(`  Added column: collections.${col}`);
-    } catch (e) {
-      if (!e.message.includes('Duplicate column')) console.log(`  Skipped ${col}: ${e.message}`);
-    }
-  }
+  console.log('Seeding collections...');
+  await seedClass('Collections', collections);
 
-  // contact_messages - add user_id
-  try { await db.execute('ALTER TABLE contact_messages ADD COLUMN user_id INT DEFAULT NULL AFTER message'); console.log('  Added: contact_messages.user_id'); } catch (e) { if (!e.message.includes('Duplicate column')) console.log('  Skipped contact_messages.user_id: ' + e.message); }
+  console.log('Seeding signature collections...');
+  await seedClass('Signature_Collections', signatureCollections);
 
-  // appointments - add user_id
-  try { await db.execute('ALTER TABLE appointments ADD COLUMN user_id INT DEFAULT NULL AFTER notes'); console.log('  Added: appointments.user_id'); } catch (e) { if (!e.message.includes('Duplicate column')) console.log('  Skipped appointments.user_id: ' + e.message); }
+  console.log('Seeding gold rates...');
+  await seedClass('Gold_Rates', goldRates);
 
-  // Create featured_products table
-  try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS featured_products (
-        product_id VARCHAR(10) NOT NULL PRIMARY KEY,
-        display_order INT DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    `);
-    console.log('  Created: featured_products');
-  } catch (e) { console.log('  Skipped featured_products: ' + e.message); }
-
-  // Create explore_cards table
-  try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS explore_cards (
-        id VARCHAR(50) NOT NULL PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        description TEXT NOT NULL,
-        image TEXT NOT NULL,
-        button_text VARCHAR(100) DEFAULT 'Explore',
-        button_link VARCHAR(255) DEFAULT '/collections',
-        display_order INT DEFAULT 0,
-        is_active TINYINT(1) DEFAULT 1,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    `);
-    console.log('  Created: explore_cards');
-  } catch (e) { console.log('  Skipped explore_cards: ' + e.message); }
-
-  // Create orders table
-  try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS orders (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        total DECIMAL(12,2) NOT NULL,
-        tax DECIMAL(12,2) DEFAULT 0,
-        status VARCHAR(50) DEFAULT 'pending',
-        payment_method VARCHAR(100) DEFAULT NULL,
-        shipping_address TEXT DEFAULT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    `);
-    console.log('  Created: orders');
-  } catch (e) { console.log('  Skipped orders: ' + e.message); }
-
-  // Create order_items table
-  try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS order_items (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        order_id INT NOT NULL,
-        product_id VARCHAR(10) NOT NULL,
-        quantity INT NOT NULL DEFAULT 1,
-        price DECIMAL(12,2) NOT NULL,
-        FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    `);
-    console.log('  Created: order_items');
-  } catch (e) { console.log('  Skipped order_items: ' + e.message); }
-
-  // Make admin user
-  try {
-    const bcrypt = (await import('bcryptjs')).default;
-    const adminPw = await bcrypt.hash('admin123', 12);
-    await db.execute(
-      "INSERT IGNORE INTO users (name, email, mobile, password, role, is_verified) VALUES ('Admin', 'admin@aurumjewels.com', '9999999999', ?, 'admin', 1)",
-      [adminPw]
-    );
-    console.log('  Admin user created: admin@aurumjewels.com / admin123');
-  } catch (e) { console.log('  Skipped admin user: ' + e.message); }
-
-  // Seed explore_cards
-  try {
-    const [existing] = await db.execute('SELECT COUNT(*) as c FROM explore_cards');
-    if (existing[0].c === 0) {
-      await db.execute("INSERT INTO explore_cards (id, title, description, image, button_text, button_link, display_order, is_active) VALUES ('bespoke', 'Bespoke Creations', 'Work with our master artisans to create a one-of-a-kind piece.', 'https://images.unsplash.com/photo-1608042314453-ae338d80c427?q=80&w=1200&auto=format&fit=crop', 'Book Consultation', '/appointment', 1, 1)");
-      await db.execute("INSERT INTO explore_cards (id, title, description, image, button_text, button_link, display_order, is_active) VALUES ('heritage', 'Heritage Collection', 'Timeless heirloom pieces passed down through generations.', 'https://images.unsplash.com/photo-1606761568499-6d2451b23c66?q=80&w=1200&auto=format&fit=crop', 'Explore Heritage', '/collections?category=antique', 2, 1)");
-      await db.execute("INSERT INTO explore_cards (id, title, description, image, button_text, button_link, display_order, is_active) VALUES ('diamond', 'Diamond Mastery', 'VVS-IF certified brilliant cut diamonds set in precious metals.', 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?q=80&w=1200&auto=format&fit=crop', 'View Diamonds', '/collections?category=diamond', 3, 1)");
-      console.log('  Seeded explore_cards');
-    }
-  } catch (e) { console.log('  Skipped explore seed: ' + e.message); }
-
-  console.log('Migration complete.');
-  await db.end();
+  console.log('\nMigration complete!');
+  console.log('\nAdmin login: admin@aurumjewels.com / admin123');
 }
 
-migrate().catch(err => { console.error('Migration failed:', err); process.exit(1); });
+migrate().catch(err => {
+  console.error('Migration failed:', err);
+  process.exit(1);
+});

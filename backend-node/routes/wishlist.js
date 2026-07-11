@@ -1,20 +1,17 @@
 import { Router } from 'express';
-import db from '../config/database.js';
+import Parse from '../config/parse.js';
 import { jsonResponse, validateRequired } from '../utils/helpers.js';
 import { authenticate } from '../middleware/auth.js';
 
 const router = Router();
-
 router.use(authenticate);
 
 router.get('/', async (req, res) => {
   try {
-    const { data: rows, error } = await db
-      .from('wishlist_items')
-      .select('*, products(name, price, image, purity, category)')
-      .eq('user_id', req.user.id);
-    if (error) throw error;
-    return jsonResponse(res, { success: true, items: rows || [] });
+    const query = new Parse.Query('Wishlist_Items');
+    query.equalTo('user_id', req.user.id);
+    const rows = await query.find({ useMasterKey: true });
+    return jsonResponse(res, { success: true, items: rows.map(r => ({ id: r.id, product_id: r.get('product_id'), ...r.attributes })) });
   } catch (err) {
     console.error('Get wishlist error:', err.message);
     return jsonResponse(res, { success: false, message: 'Failed to load wishlist.' }, 500);
@@ -26,20 +23,20 @@ router.post('/', async (req, res) => {
     const error = validateRequired(req.body, ['product_id']);
     if (error) return jsonResponse(res, { success: false, message: error }, 400);
 
-    const { data: existing, error: selErr } = await db
-      .from('wishlist_items')
-      .select('*')
-      .eq('user_id', req.user.id)
-      .eq('product_id', req.body.product_id)
-      .maybeSingle();
-    if (selErr) throw selErr;
+    const q = new Parse.Query('Wishlist_Items');
+    q.equalTo('user_id', req.user.id);
+    q.equalTo('product_id', req.body.product_id);
+    const existing = await q.first({ useMasterKey: true });
 
     if (existing) {
       return jsonResponse(res, { success: false, message: 'Already in wishlist' }, 409);
     }
 
-    const { error: insErr } = await db.from('wishlist_items').insert({ user_id: req.user.id, product_id: req.body.product_id });
-    if (insErr) throw insErr;
+    const WishlistItem = Parse.Object.extend('Wishlist_Items');
+    const item = new WishlistItem();
+    item.set('user_id', req.user.id);
+    item.set('product_id', req.body.product_id);
+    await item.save(null, { useMasterKey: true });
     return jsonResponse(res, { success: true, message: 'Added to wishlist' });
   } catch (err) {
     console.error('Add to wishlist error:', err.message);
@@ -49,8 +46,11 @@ router.post('/', async (req, res) => {
 
 router.delete('/:productId', async (req, res) => {
   try {
-    const { error: delErr } = await db.from('wishlist_items').delete().eq('user_id', req.user.id).eq('product_id', req.params.productId);
-    if (delErr) throw delErr;
+    const q = new Parse.Query('Wishlist_Items');
+    q.equalTo('user_id', req.user.id);
+    q.equalTo('product_id', req.params.productId);
+    const item = await q.first({ useMasterKey: true });
+    if (item) await item.destroy({ useMasterKey: true });
     return jsonResponse(res, { success: true, message: 'Removed from wishlist' });
   } catch (err) {
     console.error('Remove from wishlist error:', err.message);
